@@ -1,0 +1,6 @@
+# robots.txt for SAT Vocab Mastery
+User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: https://satvocabmastery.com/sitemap.xml

@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Newsreader', Georgia, Cambria, serif;
+
+  --color-brand-50: #f0f3fb;
+  --color-brand-100: #dfe5f6;
+  --color-brand-200: #c2ceee;
+  --color-brand-300: #99aee2;
+  --color-brand-400: #6b87d3;
+  --color-brand-500: #4663be;
+  --color-brand-600: #2b429a;
+  --color-brand-700: #14205a;
+  --color-brand-800: #101a49;
+  --color-brand-900: #0c1438;
+  --color-brand-950: #070b22;
+}
+
+:root {
+  color-scheme: light;
+}
+
+/* Custom delicate styling */
+@layer utilities {
+  .font-sat-passage {
+    font-family: var(--font-serif);
+    font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+  }
+
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: 0 220px;
+  }
+}
+
+/* Custom scrollbar for vocab table and options */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(20, 32, 90, 0.2);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(20, 32, 90, 0.38);
+}
