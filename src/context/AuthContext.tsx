@@ -362,7 +362,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     const resetEndpoint =
       (import.meta.env.VITE_RESET_API_URL || '').trim() ||
-      'https://YOUR-VERCEL-PROJECT.vercel.app/api/reset';
+      'https://vocab-reset-api.vercel.app/api/reset';
 
     const response = await fetch(resetEndpoint, {
       method: 'POST',
@@ -370,14 +370,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       body: JSON.stringify({ email: trimmed }),
     });
 
-    const result = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const errMessage =
-        typeof result?.error === 'string' && result.error.trim()
-          ? result.error
-          : `Unable to send password reset email (HTTP ${response.status}).`;
-      console.error(errMessage);
-      throw new Error(errMessage);
+      const message =
+        (typeof data?.error === 'string' && data.error.trim()) ||
+        (response.status === 429
+          ? "You've tried too many times to reset your password. Please try again later."
+          : 'Could not send reset link. Please try again.');
+      console.error(message);
+      throw new Error(message);
     }
   };
 
