@@ -136,19 +136,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         if (!email.trim()) {
           throw new Error('Please enter your email address.');
         }
-        try {
-          await sendPasswordReset(email.trim());
-        } catch (resetErr: any) {
-          const resetMsg = resetErr?.message || '';
-          // Avoid leaking whether an email address is registered
-          if (!resetMsg.includes('auth/user-not-found')) {
-            throw resetErr;
-          }
-        }
+        await sendPasswordReset(email.trim());
         setFailedAttempts(0);
-        setSuccess(
-          'If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.'
-        );
+        setSuccess('Check your inbox for the reset link!');
       } else if (mode === 'signup') {
         if (!email.trim() || !password) {
           throw new Error('Please fill in all required fields.');
@@ -504,7 +494,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     {mode === 'signup'
                       ? 'Optional cloud sync for ages 13+. Your local study progress is preserved on sign-up.'
                       : mode === 'reset'
-                      ? 'Enter the email tied to your account to receive a Firebase password reset link.'
+                      ? 'Enter the email tied to your account to receive a password reset link.'
                       : 'Sign in to sync your study streak, progress, and session history across devices.'}
                   </p>
                 </div>
@@ -734,7 +724,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                 <button
                   type="submit"
-                  disabled={isSubmitting || !isCloudConfigured || cooldownRemaining > 0}
+                  disabled={
+                    isSubmitting ||
+                    (mode !== 'reset' && !isCloudConfigured) ||
+                    cooldownRemaining > 0
+                  }
                   className="w-full min-h-[44px] [@media(max-height:520px)]:min-h-[40px] py-2.5 px-4 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm transition-all shadow-xs shadow-brand-700/15 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.99] mt-1"
                 >
                   {cooldownRemaining > 0 ? (
@@ -781,3 +775,4 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     </div>
   );
 };
+
