@@ -355,15 +355,30 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const sendPasswordReset = async (email: string) => {
-    const sdk = await ensureSdk();
-    if (!sdk || !isFirebaseConfigured) {
-      throw new Error('Cloud accounts are currently unavailable in this environment.');
-    }
     const trimmed = email.trim();
     if (!trimmed) {
       throw new Error('Please enter your email address first.');
     }
-    await sdk.authMod.sendPasswordResetEmail(sdk.auth, trimmed);
+
+    const resetEndpoint =
+      (import.meta.env.VITE_RESET_API_URL || '').trim() ||
+      'https://YOUR-VERCEL-PROJECT.vercel.app/api/reset';
+
+    const response = await fetch(resetEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: trimmed }),
+    });
+
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const errMessage =
+        typeof result?.error === 'string' && result.error.trim()
+          ? result.error
+          : `Unable to send password reset email (HTTP ${response.status}).`;
+      console.error(errMessage);
+      throw new Error(errMessage);
+    }
   };
 
   const writeProgressToFirestore = async (
