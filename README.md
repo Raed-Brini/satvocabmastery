@@ -2,7 +2,7 @@
 
 Adaptive Digital SAT vocabulary practice: sentence completions, words-in-context questions, and spaced repetition across a 386-word glossary. Progress is saved locally in the browser and, for signed-in users, synced to the cloud.
 
-**Live site:** [https://raed-brini.github.io/satvocabmastery/](https://sat-vocab-mastery.github.io/satvocabmastery/)
+**Live site:** [[https://raed-brini.github.io/satvocabmastery/](https://sat-vocab-mastery.github.io/satvocabmastery/)](https://sat-vocab-mastery.github.io/satvocabmastery/)
 
 ## Features
 
