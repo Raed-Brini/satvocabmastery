@@ -1,0 +1,6 @@
+{
+  "name": "SAT Vocab Mastery",
+  "description": "Adaptive SAT vocabulary training platform featuring 386 essential SAT words across High, Medium, and Hard tiers with fill-in-the-blank and words-in-context questions, spaced repetition mastery, and error tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

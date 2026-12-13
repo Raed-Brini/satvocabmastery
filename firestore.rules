@@ -1,0 +1,140 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Helper Functions (Zero-Trust Row-Level Security)
+    // =========================================================================
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function isValidOptionalString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isValidUserProfileCreate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'lastLoginAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'ageConfirmedAt', 'createdAt', 'lastLoginAt'])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidOptionalString(data.email, 254)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && (!('photoURL' in data) || isValidOptionalString(data.photoURL, 500))
+        && (!('ageConfirmedAt' in data) || (data.ageConfirmedAt is string && data.ageConfirmedAt.size() <= 64))
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && data.lastLoginAt is timestamp;
+    }
+
+    function isValidUserProfileUpdate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'lastLoginAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'ageConfirmedAt', 'createdAt', 'lastLoginAt'])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'lastLoginAt', 'ageConfirmedAt'])
+        && isValidOptionalString(data.email, 254)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && (!('photoURL' in data) || isValidOptionalString(data.photoURL, 500))
+        && (!('ageConfirmedAt' in data) || (data.ageConfirmedAt is string && data.ageConfirmedAt.size() <= 64))
+        && data.lastLoginAt is timestamp;
+    }
+
+    function isValidStats(stats) {
+      return stats is map
+        && stats.keys().hasOnly([
+          'totalAnswered',
+          'totalCorrect',
+          'totalIncorrect',
+          'currentStreak',
+          'bestStreak',
+          'lastActiveDate',
+          'dailyGoal',
+          'todayCount'
+        ])
+        && stats.totalAnswered is int && stats.totalAnswered >= 0 && stats.totalAnswered <= 1000000
+        && stats.totalCorrect is int && stats.totalCorrect >= 0 && stats.totalCorrect <= 1000000
+        && stats.totalIncorrect is int && stats.totalIncorrect >= 0 && stats.totalIncorrect <= 1000000
+        && stats.currentStreak is int && stats.currentStreak >= 0 && stats.currentStreak <= 10000
+        && stats.bestStreak is int && stats.bestStreak >= 0 && stats.bestStreak <= 10000
+        && stats.dailyGoal is int && stats.dailyGoal >= 1 && stats.dailyGoal <= 500
+        && stats.todayCount is int && stats.todayCount >= 0 && stats.todayCount <= 10000
+        && stats.lastActiveDate is string && stats.lastActiveDate.size() <= 20;
+    }
+
+    function isValidSessionHistory(history) {
+      return history is list
+        && history.size() <= 50
+        && (history.size() == 0 || (
+          history[0] is map
+          && history[0].keys().hasAll(['id', 'timestamp', 'mode', 'total', 'correct'])
+          && history[0].id is string
+          && history[0].id.size() >= 1
+          && history[0].id.size() <= 100
+          && history[0].mode is string
+          && history[0].mode.size() <= 40
+          && history[0].timestamp is int
+          && history[0].total is int
+          && history[0].correct is int
+        ));
+    }
+
+    function isValidProgressData(data) {
+      return data.keys().hasAll(['progressMap', 'stats', 'updatedAt'])
+        && data.keys().hasOnly(['progressMap', 'stats', 'sessionHistory', 'updatedAt'])
+        && data.progressMap is map
+        && data.progressMap.size() <= 450
+        && isValidStats(data.stats)
+        && (!('sessionHistory' in data) || isValidSessionHistory(data.sessionHistory))
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // User Profiles & Private Study Data (Row-Level Security)
+    // =========================================================================
+
+    match /users/{userId} {
+      // Never allow listing/enumerating users across accounts
+      allow list: if false;
+
+      // Strict owner-only access to PII (email, displayName)
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserProfileCreate(request.resource.data, userId);
+      allow update: if isOwner(userId) && isValidUserProfileUpdate(request.resource.data, userId);
+      allow delete: if isOwner(userId);
+
+      match /data/{docId} {
+        allow list: if false;
+        allow get: if isOwner(userId) && docId == 'progress';
+        allow create: if isOwner(userId)
+          && docId == 'progress'
+          && isValidProgressData(request.resource.data);
+        allow update: if isOwner(userId)
+          && docId == 'progress'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['progressMap', 'stats', 'sessionHistory', 'updatedAt'])
+          && isValidProgressData(request.resource.data);
+        allow delete: if isOwner(userId) && docId == 'progress';
+      }
+    }
+
+    // Explicit default-deny fallback for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

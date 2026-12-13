@@ -1,0 +1,84 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile scoped strictly to the authenticated student.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document owner."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254,
+          "description": "Account email address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Optional display name chosen by the user."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional HTTPS avatar URL."
+        },
+        "ageConfirmedAt": {
+          "type": "string",
+          "description": "Timestamp or ISO marker confirming 13+/guardian eligibility at sign-up."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of account creation."
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest login."
+        }
+      },
+      "required": ["uid", "email", "displayName", "lastLoginAt"]
+    },
+    "UserProgressData": {
+      "title": "UserProgressData",
+      "description": "Per-user vocabulary mastery progress and aggregate study statistics.",
+      "type": "object",
+      "properties": {
+        "progressMap": {
+          "type": "object",
+          "description": "Map of wordId to bounded Leitner WordProgress objects (max 450 entries)."
+        },
+        "stats": {
+          "type": "object",
+          "description": "Aggregate study streak, accuracy totals, and daily question target."
+        },
+        "sessionHistory": {
+          "type": "array",
+          "description": "Up to 50 most recent completed practice session summaries for cross-device sync."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last cloud sync."
+        }
+      },
+      "required": ["progressMap", "stats", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile document accessible exclusively by its owner."
+    },
+    "/users/{userId}/data/{docId}": {
+      "schema": { "$ref": "#/entities/UserProgressData" },
+      "description": "User-scoped study progress document ('progress') protected by strict owner-only row-level security."
+    }
+  }
+}
