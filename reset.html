@@ -257,41 +257,101 @@
 
       .status-banner {
         display: none;
-        margin: 0;
-        padding: 12px 14px;
-        border-radius: 12px;
+        margin: 0 0 16px;
+        padding: 14px 16px;
+        border-radius: 14px;
         font-size: 13.5px;
-        line-height: 1.45;
+        line-height: 1.5;
       }
 
       .status-banner.is-visible {
         display: block;
       }
 
+      .status-banner.status-error,
       .status-banner.is-error {
         background: #fff1f2;
         border: 1px solid #fecdd3;
         color: #9f1239;
       }
 
+      .status-banner.status-success,
       .status-banner.is-success {
         background: #ecfdf5;
         border: 1px solid #a7f3d0;
         color: #065f46;
+        margin-bottom: 0;
+        padding: 18px;
+      }
+
+      .status-success-layout {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .status-success-icon {
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        background: #16a34a;
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        margin-top: 1px;
+      }
+
+      .status-success-body {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .status-success-body strong {
+        font-size: 15px;
+        font-weight: 700;
+        color: #064e3b;
+      }
+
+      .status-success-body span {
+        font-size: 13.5px;
+        color: #065f46;
       }
 
       .back-link {
-        display: inline-block;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         margin-top: 18px;
         font-size: 13px;
         font-weight: 600;
         color: #475569;
         text-decoration: none;
+        transition: all 0.18s ease;
       }
 
       .back-link:hover {
         color: #14205a;
         text-decoration: underline;
+      }
+
+      .back-link.is-primary-cta {
+        width: 100%;
+        min-height: 46px;
+        padding: 12px 20px;
+        border-radius: 14px;
+        background: #14205a;
+        color: #ffffff;
+        font-size: 15px;
+        text-decoration: none;
+      }
+
+      .back-link.is-primary-cta:hover {
+        background: #1d2f7a;
+        color: #ffffff;
+        text-decoration: none;
       }
 
       @media (max-width: 520px) {
@@ -327,10 +387,12 @@
         <span class="brand-name">SAT Vocab Mastery</span>
       </div>
 
-      <h1 class="reset-title">Set a New Password</h1>
-      <p class="reset-subtitle">
+      <h1 id="reset-title" class="reset-title">Set a New Password</h1>
+      <p id="reset-subtitle" class="reset-subtitle">
         Create a strong password for your SAT Vocab Mastery account to restore access across devices.
       </p>
+
+      <div id="status" class="status-banner" role="status" aria-live="polite"></div>
 
       <form id="reset-form" class="reset-form" novalidate>
         <div class="pw-field-group">
@@ -416,8 +478,6 @@
           </div>
         </div>
 
-        <p id="status" class="status-banner" role="status" aria-live="polite"></p>
-
         <button id="save-btn" type="submit" class="save-btn">Update Password</button>
       </form>
 
@@ -441,6 +501,8 @@
       const params = new URLSearchParams(window.location.search);
       const oobCode = params.get('oobCode');
 
+      const resetTitle = document.getElementById('reset-title');
+      const resetSubtitle = document.getElementById('reset-subtitle');
       const resetForm = document.getElementById('reset-form');
       const passwordInput = document.getElementById('new-password');
       const ruleCounter = document.getElementById('pw-rule-counter');
@@ -448,7 +510,7 @@
       const eyeIcon = document.getElementById('pw-eye-icon');
       const ruleItems = document.querySelectorAll('.pw-rule[data-rule]');
       const saveBtn = document.getElementById('save-btn');
-      const statusEl = document.getElementById('status');
+      const statusBanner = document.getElementById('status');
       const backLink = document.getElementById('back-link');
 
       const appHomeUrl = import.meta.env.BASE_URL || '/satvocabmastery/';
@@ -459,14 +521,51 @@
       const EYE_OFF_MARKUP =
         '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line>';
 
-      function showStatus(message, type) {
-        statusEl.textContent = message;
-        statusEl.className = `status-banner is-visible ${type === 'success' ? 'is-success' : 'is-error'}`;
+      function showError(message) {
+        statusBanner.textContent = message;
+        statusBanner.className = 'status-banner status-error is-visible';
+        statusBanner.style.display = 'block';
       }
 
-      function clearStatus() {
-        statusEl.textContent = '';
-        statusEl.className = 'status-banner';
+      function clearError() {
+        statusBanner.textContent = '';
+        statusBanner.className = 'status-banner';
+        statusBanner.style.display = 'none';
+      }
+
+      function showSuccessConfirmation() {
+        resetForm.style.display = 'none';
+        resetTitle.textContent = 'All Set';
+        resetSubtitle.textContent = 'Your SAT Vocab Mastery account password has been updated.';
+
+        statusBanner.replaceChildren();
+        const layout = document.createElement('div');
+        layout.className = 'status-success-layout';
+
+        const iconWrap = document.createElement('span');
+        iconWrap.className = 'status-success-icon';
+        iconWrap.setAttribute('aria-hidden', 'true');
+        iconWrap.textContent = '✓';
+
+        const body = document.createElement('div');
+        body.className = 'status-success-body';
+
+        const heading = document.createElement('strong');
+        heading.textContent = 'Password updated!';
+
+        const hint = document.createElement('span');
+        hint.textContent =
+          'Please save your password in a safe place, such as a password manager.';
+
+        body.append(heading, hint);
+        layout.append(iconWrap, body);
+        statusBanner.appendChild(layout);
+
+        statusBanner.className = 'status-banner status-success is-visible';
+        statusBanner.style.display = 'block';
+
+        backLink.textContent = 'Continue to Sign In →';
+        backLink.classList.add('is-primary-cta');
       }
 
       function evaluatePassword(password) {
@@ -510,8 +609,8 @@
 
       passwordInput.addEventListener('input', () => {
         updatePasswordUI();
-        if (statusEl.classList.contains('is-error') && oobCode && auth) {
-          clearStatus();
+        if (statusBanner.classList.contains('status-error') && oobCode && auth) {
+          clearError();
         }
       });
 
@@ -527,47 +626,46 @@
       const auth = isConfigured ? getAuth(initializeApp(firebaseConfig)) : null;
 
       if (!oobCode) {
-        showStatus('Missing reset code in URL.', 'error');
+        showError('Missing reset code in URL.');
         saveBtn.disabled = true;
       } else if (!auth) {
-        showStatus('Firebase client configuration is missing in this build.', 'error');
+        showError('Firebase client configuration is missing in this build.');
         saveBtn.disabled = true;
       }
 
-      resetForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (!auth || !oobCode) return;
+      async function handlePasswordResetSubmit(event) {
+        event.preventDefault();
+        clearError();
+
+        if (!auth || !oobCode) {
+          showError('This reset link is invalid or has expired. Please request a new link.');
+          return;
+        }
 
         const newPassword = passwordInput.value;
         const { isValid } = evaluatePassword(newPassword);
+
         if (!isValid) {
-          showStatus(
-            'Please meet all 5 password requirements before resetting your password.',
-            'error'
-          );
+          showError('Please meet all 5 password requirements before resetting your password.');
           return;
         }
 
         saveBtn.disabled = true;
         saveBtn.textContent = 'Updating...';
-        clearStatus();
 
         try {
           await verifyPasswordResetCode(auth, oobCode);
           await confirmPasswordReset(auth, oobCode, newPassword);
-          showStatus('Password updated! Redirecting to login...', 'success');
-          setTimeout(() => {
-            window.location.href = appHomeUrl;
-          }, 1500);
+          showSuccessConfirmation();
         } catch (err) {
-          showStatus(
-            'Invalid or expired link: ' + (err?.message || 'Please request a new reset email.'),
-            'error'
-          );
+          console.error('Password reset failed:', err);
+          showError('This reset link is invalid or has expired. Please request a new link.');
           saveBtn.disabled = false;
           saveBtn.textContent = 'Update Password';
         }
-      });
+      }
+
+      resetForm.addEventListener('submit', handlePasswordResetSubmit);
     </script>
   </body>
 </html>
