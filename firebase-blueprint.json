@@ -69,6 +69,23 @@
         }
       },
       "required": ["progressMap", "stats", "updatedAt"]
+    },
+    "UserMetrics": {
+      "title": "UserMetrics",
+      "description": "Public aggregate active user account count document (created minus deleted) containing zero personally identifiable information.",
+      "type": "object",
+      "properties": {
+        "totalAccounts": {
+          "type": "integer",
+          "description": "Aggregate number of active user accounts (new accounts created minus accounts deleted)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest account counter change."
+        }
+      },
+      "required": ["totalAccounts", "updatedAt"]
     }
   },
   "firestore": {
@@ -79,6 +96,10 @@
     "/users/{userId}/data/{docId}": {
       "schema": { "$ref": "#/entities/UserProgressData" },
       "description": "User-scoped study progress document ('progress') protected by strict owner-only row-level security."
+    },
+    "/metrics/{metricId}": {
+      "schema": { "$ref": "#/entities/UserMetrics" },
+      "description": "Aggregate non-PII metrics document ('users') storing totalAccounts."
     }
   }
 }

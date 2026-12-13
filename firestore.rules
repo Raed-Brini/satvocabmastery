@@ -104,6 +104,40 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isCreatingOwnProfile() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isDeletingOwnProfile() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isValidUserMetricsCreate(data) {
+      return isCreatingOwnProfile()
+        && data.keys().hasAll(['totalAccounts', 'updatedAt'])
+        && data.keys().hasOnly(['totalAccounts', 'updatedAt'])
+        && data.totalAccounts is int
+        && data.totalAccounts == 1
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUserMetricsUpdate(data, prev) {
+      return data.keys().hasAll(['totalAccounts', 'updatedAt'])
+        && data.keys().hasOnly(['totalAccounts', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['totalAccounts', 'updatedAt'])
+        && data.totalAccounts is int
+        && prev.totalAccounts is int
+        && (
+          (isCreatingOwnProfile() && data.totalAccounts == prev.totalAccounts + 1)
+          || (isDeletingOwnProfile() && prev.totalAccounts > 0 && data.totalAccounts == prev.totalAccounts - 1)
+        )
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     // =========================================================================
     // User Profiles & Private Study Data (Row-Level Security)
     // =========================================================================
@@ -130,6 +164,24 @@ service cloud.firestore {
           && isValidProgressData(request.resource.data);
         allow delete: if isOwner(userId) && docId == 'progress';
       }
+    }
+
+    // =========================================================================
+    // Aggregate Non-PII Platform Metrics (Account Counter)
+    // =========================================================================
+
+    match /metrics/{metricId} {
+      allow list: if false;
+      allow get: if isValidId(metricId) && metricId == 'users';
+      allow create: if isSignedIn()
+        && isValidId(metricId)
+        && metricId == 'users'
+        && isValidUserMetricsCreate(request.resource.data);
+      allow update: if isSignedIn()
+        && isValidId(metricId)
+        && metricId == 'users'
+        && isValidUserMetricsUpdate(request.resource.data, resource.data);
+      allow delete: if false;
     }
 
     // Explicit default-deny fallback for all other paths

@@ -14,6 +14,7 @@ import {
 import { VocabWord } from '../data/vocabList.ts';
 import { WordProgress, calculateDashboardMetrics } from '../utils/srsEngine.ts';
 import type { PracticeTier } from './DashboardView.tsx';
+import { AccountCounter } from './AccountCounter.tsx';
 
 interface HomeViewProps {
   allWords: VocabWord[];
@@ -92,6 +93,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <span>2-Min Daily Sprint</span>
             </button>
           </div>
+
+          <AccountCounter className="justify-center pt-1" />
 
           {/* Minimal Institutional Principle Strip */}
           <div className="pt-4">

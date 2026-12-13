@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
+import type { FirebaseApp } from 'firebase/app';
 import {
   isFirebaseConfigured,
   loadFirebaseSdk,
   FirebaseSdkBundle,
   User,
 } from '../lib/firebase.ts';
+import { linkAnalyticsUser, trackStudyEvent } from '../lib/analytics.ts';
 import { WordProgress, UserStats } from '../utils/srsEngine.ts';
 import { TestSessionResult, resetAllData } from '../utils/storage.ts';
 import { validateSignUpPassword } from '../utils/passwordValidation.ts';
@@ -45,6 +47,7 @@ interface PendingPayload {
 }
 
 interface AuthContextType {
+  app: FirebaseApp | null;
   user: User | null;
   profile: UserProfile | null;
   loading: boolean;
@@ -183,6 +186,7 @@ function sanitizeProgressForCloud(
 }
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [firebaseApp, setFirebaseApp] = useState<FirebaseApp | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
@@ -196,24 +200,27 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const prevAuthUidRef = useRef<string | null>(null);
   const sdkRef = useRef<FirebaseSdkBundle | null>(null);
   const resyncHookRef = useRef<(() => Promise<boolean>) | null>(null);
+  const syncUserQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const metricsIncrementedUidsRef = useRef<Set<string>>(new Set());
 
   const ensureSdk = async (): Promise<FirebaseSdkBundle | null> => {
     if (sdkRef.current) return sdkRef.current;
     const sdk = await loadFirebaseSdk();
     if (sdk) {
       sdkRef.current = sdk;
+      setFirebaseApp(sdk.app);
     }
     return sdk;
   };
 
-  const syncUserDoc = async (
+  const runSyncUserDoc = async (
     sdk: FirebaseSdkBundle,
     firebaseUser: User,
     extraName?: string,
     ageConfirmedAt?: string
   ) => {
     const { db, firestoreMod } = sdk;
-    const { doc, getDoc, setDoc, serverTimestamp } = firestoreMod;
+    const { doc, getDoc, setDoc, serverTimestamp, increment } = firestoreMod;
 
     try {
       const userRef = doc(db, 'users', firebaseUser.uid);
@@ -237,7 +244,32 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           createdAt: serverTimestamp(),
           lastLoginAt: serverTimestamp(),
         };
-        await setDoc(userRef, newProfile);
+
+        // Atomically create the user profile and increment net totalAccounts (+1) in one batch (zero PII in metrics)
+        if (!metricsIncrementedUidsRef.current.has(firebaseUser.uid)) {
+          metricsIncrementedUidsRef.current.add(firebaseUser.uid);
+          const metricsRef = doc(db, 'metrics', 'users');
+          const createBatch = firestoreMod.writeBatch(db);
+          createBatch.set(userRef, newProfile);
+          createBatch.set(
+            metricsRef,
+            {
+              totalAccounts: increment(1),
+              updatedAt: serverTimestamp(),
+            },
+            { merge: true }
+          );
+          try {
+            await createBatch.commit();
+          } catch {
+            // Fall back to profile write alone so account creation never fails if metrics rules reject it
+            metricsIncrementedUidsRef.current.delete(firebaseUser.uid);
+            await setDoc(userRef, newProfile);
+          }
+        } else {
+          await setDoc(userRef, newProfile);
+        }
+
         setProfile(newProfile);
       } else {
         const existingData = snapshot.data() as UserProfile;
@@ -271,6 +303,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
+  // Serialize profile syncs per session so concurrent onAuthStateChanged + signUpWithEmail never double-increment totalAccounts
+  const syncUserDoc = (
+    sdk: FirebaseSdkBundle,
+    firebaseUser: User,
+    extraName?: string,
+    ageConfirmedAt?: string
+  ): Promise<void> => {
+    const next = syncUserQueueRef.current.then(() =>
+      runSyncUserDoc(sdk, firebaseUser, extraName, ageConfirmedAt)
+    );
+    syncUserQueueRef.current = next.catch(() => {});
+    return next;
+  };
+
   useEffect(() => {
     if (!isFirebaseConfigured) {
       setLoading(false);
@@ -299,6 +345,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           setCloudSyncStatus(nextUid ? 'loading' : 'idle');
         }
 
+        void linkAnalyticsUser(sdk.app, nextUid);
         setUser(currentUser);
         if (currentUser) {
           await syncUserDoc(sdk, currentUser);
@@ -351,6 +398,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         }
       }
       await syncUserDoc(sdk, result.user, trimmedName, new Date().toISOString());
+      void trackStudyEvent(sdk.app, 'sign_up_completed');
     }
   };
 
@@ -606,10 +654,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     const progressRef = firestoreMod.doc(db, 'users', uid, 'data', 'progress');
     const userRef = firestoreMod.doc(db, 'users', uid);
+    const metricsRef = firestoreMod.doc(db, 'metrics', 'users');
 
     // Snapshot Firestore docs in memory so we can restore them if deleteUser() fails
     let progressSnapshotData: Record<string, any> | null = null;
     let userSnapshotData: Record<string, any> | null = null;
+    let metricsTotalAccounts: number | null = null;
 
     try {
       const progressSnap = await firestoreMod.getDoc(progressRef);
@@ -623,40 +673,96 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     } catch {
       // Ignore if unreadable or missing
     }
-
-    // Remove Firestore docs while auth session is still active
     try {
-      await firestoreMod.deleteDoc(progressRef);
+      const metricsSnap = await firestoreMod.getDoc(metricsRef);
+      const rawTotal = metricsSnap.exists() ? metricsSnap.data()?.totalAccounts : null;
+      if (typeof rawTotal === 'number' && Number.isFinite(rawTotal)) {
+        metricsTotalAccounts = rawTotal;
+      }
     } catch {
-      // Ignore if doc does not exist
+      // Ignore if unreadable or missing
     }
+
+    const shouldDecrementMetrics = Boolean(
+      userSnapshotData &&
+        metricsTotalAccounts !== null &&
+        metricsTotalAccounts > 0
+    );
+
+    // Remove Firestore docs and atomically decrement net totalAccounts (-1) while auth session is still active
+    let didDecrementMetrics = false;
     try {
-      await firestoreMod.deleteDoc(userRef);
+      const deleteBatch = firestoreMod.writeBatch(db);
+      deleteBatch.delete(progressRef);
+      deleteBatch.delete(userRef);
+      if (shouldDecrementMetrics) {
+        deleteBatch.update(metricsRef, {
+          totalAccounts: firestoreMod.increment(-1),
+          updatedAt: firestoreMod.serverTimestamp(),
+        });
+      }
+      await deleteBatch.commit();
+      didDecrementMetrics = shouldDecrementMetrics;
     } catch {
-      // Ignore if doc does not exist
+      // Fall back to removing user-owned documents individually if metrics decrement is blocked
+      didDecrementMetrics = false;
+      try {
+        await firestoreMod.deleteDoc(progressRef);
+      } catch {
+        // Ignore if doc does not exist
+      }
+      try {
+        await firestoreMod.deleteDoc(userRef);
+      } catch {
+        // Ignore if doc does not exist
+      }
     }
 
     try {
       await authMod.deleteUser(currentUser);
     } catch (deleteErr) {
-      // Roll back deleted Firestore docs so the account is never left orphaned without its data
-      if (userSnapshotData) {
-        try {
-          await firestoreMod.setDoc(userRef, userSnapshotData);
-        } catch {
-          // Best-effort rollback
+      // Roll back deleted Firestore docs and net account count so the account is never left orphaned
+      try {
+        const rollbackBatch = firestoreMod.writeBatch(db);
+        let hasRollbackWrites = false;
+        if (userSnapshotData) {
+          rollbackBatch.set(userRef, userSnapshotData);
+          hasRollbackWrites = true;
         }
-      }
-      if (progressSnapshotData) {
-        try {
-          await firestoreMod.setDoc(progressRef, progressSnapshotData);
-        } catch {
-          // Best-effort rollback
+        if (progressSnapshotData) {
+          rollbackBatch.set(progressRef, progressSnapshotData);
+          hasRollbackWrites = true;
+        }
+        if (didDecrementMetrics && userSnapshotData) {
+          rollbackBatch.update(metricsRef, {
+            totalAccounts: firestoreMod.increment(1),
+            updatedAt: firestoreMod.serverTimestamp(),
+          });
+          hasRollbackWrites = true;
+        }
+        if (hasRollbackWrites) {
+          await rollbackBatch.commit();
+        }
+      } catch {
+        if (userSnapshotData) {
+          try {
+            await firestoreMod.setDoc(userRef, userSnapshotData);
+          } catch {
+            // Best-effort rollback
+          }
+        }
+        if (progressSnapshotData) {
+          try {
+            await firestoreMod.setDoc(progressRef, progressSnapshotData);
+          } catch {
+            // Best-effort rollback
+          }
         }
       }
       throw deleteErr;
     }
 
+    metricsIncrementedUidsRef.current.delete(uid);
     resetAllData();
     cloudLoadedUidRef.current = null;
     prevAuthUidRef.current = null;
@@ -675,6 +781,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   return (
     <AuthContext.Provider
       value={{
+        app: firebaseApp,
         user,
         profile,
         loading,

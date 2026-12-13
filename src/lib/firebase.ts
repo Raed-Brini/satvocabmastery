@@ -1,8 +1,8 @@
 import type { FirebaseApp } from 'firebase/app';
-import type { Analytics } from 'firebase/analytics';
 import type { Auth, User } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
 import { hasAnalyticsConsent } from '../utils/consent.ts';
+import { setAnalyticsCollectionState } from './analytics.ts';
 
 // Load Firebase client configuration strictly from Vite environment variables (no hardcoded keys)
 const env = import.meta.env;
@@ -33,7 +33,6 @@ export interface FirebaseSdkBundle {
 }
 
 let sdkPromise: Promise<FirebaseSdkBundle | null> | null = null;
-let analyticsInstance: Analytics | null = null;
 
 /**
  * Lazily loads Firebase App, Auth, and Firestore only when configured,
@@ -68,7 +67,7 @@ export function loadFirebaseSdk(): Promise<FirebaseSdkBundle | null> {
 
 /**
  * Syncs optional Firebase Analytics strictly with explicit user opt-in consent.
- * Disabled by default and dynamically imported only if opted in.
+ * Disabled by default to protect visitor and student privacy.
  */
 export async function syncAnalyticsConsent(
   consented: boolean = hasAnalyticsConsent()
@@ -79,9 +78,9 @@ export async function syncAnalyticsConsent(
 
   try {
     if (!consented) {
-      if (analyticsInstance) {
-        const analyticsMod = await import('firebase/analytics');
-        analyticsMod.setAnalyticsCollectionEnabled(analyticsInstance, false);
+      if (sdkPromise) {
+        const sdk = await sdkPromise;
+        await setAnalyticsCollectionState(sdk?.app, false);
       }
       return;
     }
@@ -89,14 +88,7 @@ export async function syncAnalyticsConsent(
     const sdk = await loadFirebaseSdk();
     if (!sdk) return;
 
-    const analyticsMod = await import('firebase/analytics');
-    const supported = await analyticsMod.isSupported();
-    if (!supported) return;
-
-    if (!analyticsInstance) {
-      analyticsInstance = analyticsMod.getAnalytics(sdk.app);
-    }
-    analyticsMod.setAnalyticsCollectionEnabled(analyticsInstance, true);
+    await setAnalyticsCollectionState(sdk.app, true);
   } catch {
     // Ignore analytics errors (e.g., blocked by privacy extensions)
   }

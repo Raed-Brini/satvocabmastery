@@ -38,7 +38,8 @@ import {
   savePrivacyConsent,
   PrivacyConsentState,
 } from './utils/consent.ts';
-import { syncAnalyticsConsent } from './lib/firebase.ts';
+import { syncAnalyticsConsent, loadFirebaseSdk } from './lib/firebase.ts';
+import { linkAnalyticsUser, trackStudyEvent } from './lib/analytics.ts';
 import { ConsentBanner } from './components/ConsentBanner.tsx';
 
 // Lazy-load secondary views & modals to keep initial LCP & JS bundle fast
@@ -134,6 +135,7 @@ function AppContent() {
   );
 
   const {
+    app,
     user,
     cloudSyncStatus,
     saveCloudProgress,
@@ -157,7 +159,14 @@ function AppContent() {
   const handleUpdateAnalyticsConsent = (consented: boolean) => {
     const next = savePrivacyConsent(consented);
     setPrivacyConsent(next);
-    void syncAnalyticsConsent(consented);
+    void syncAnalyticsConsent(consented).then(async () => {
+      if (consented) {
+        const activeApp = app || (await loadFirebaseSdk())?.app;
+        if (activeApp) {
+          void linkAnalyticsUser(activeApp, user?.uid ?? null);
+        }
+      }
+    });
   };
 
   // Load from localStorage on mount & handle ?tab=, ?q=, ?autostart=1
@@ -384,6 +393,27 @@ function AppContent() {
     saveUserStats(updatedStats);
     if (user) {
       void saveCloudProgress(latestProgressRef.current, updatedStats, nextHistory);
+    }
+
+    const accuracyPct =
+      session.total > 0 ? Math.round((session.correct / session.total) * 100) : 0;
+    const eventParams = {
+      mode: session.mode,
+      question_count: session.total,
+      correct_count: session.correct,
+      accuracy_pct: accuracyPct,
+      mastered_count: session.masteredWords.length,
+      incorrect_count: session.incorrectWords.length,
+    };
+
+    if (app) {
+      void trackStudyEvent(app, 'vocab_session_completed', eventParams);
+    } else {
+      void loadFirebaseSdk().then((sdk) => {
+        if (sdk?.app) {
+          void trackStudyEvent(sdk.app, 'vocab_session_completed', eventParams);
+        }
+      });
     }
   };
 
