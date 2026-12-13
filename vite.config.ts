@@ -4,8 +4,12 @@ import path from 'path';
 import { defineConfig } from 'vite';
 
 export default defineConfig(() => {
+  const base =
+    process.env.VITE_BASE_PATH ||
+    (process.env.GITHUB_ACTIONS === 'true' ? '/satvocabmastery/' : '/');
+
   return {
-    base: '/satvocabmastery/',
+    base,
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
@@ -14,6 +18,10 @@ export default defineConfig(() => {
     },
     build: {
       rolldownOptions: {
+        input: {
+          main: path.resolve(import.meta.dirname, 'index.html'),
+          reset: path.resolve(import.meta.dirname, 'reset.html'),
+        },
         output: {
           codeSplitting: {
             groups: [
@@ -59,3 +67,4 @@ export default defineConfig(() => {
     },
   };
 });
+
