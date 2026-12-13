@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reset Password - SAT Vocab Mastery</title>
+  </head>
+  <body style="margin: 0; background-color: #fafbfd; color: #0f172a; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
+    <main style="max-width: 420px; margin: 72px auto; padding: 28px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 20px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);">
+      <h2 style="margin: 0 0 8px; font-size: 22px; font-weight: 700;">Set a New Password</h2>
+      <p style="margin: 0 0 18px; font-size: 13px; color: #475569; line-height: 1.5;">
+        Choose a password with at least 8 characters, including uppercase, lowercase, a number, and a symbol.
+      </p>
+      <input
+        type="password"
+        id="new-password"
+        placeholder="Enter new password"
+        autocomplete="new-password"
+        style="box-sizing: border-box; width: 100%; padding: 11px 12px; margin-bottom: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px;"
+      />
+      <button
+        id="save-btn"
+        type="button"
+        style="width: 100%; padding: 11px 20px; border: 0; border-radius: 10px; background: #14205a; color: #ffffff; font-size: 14px; font-weight: 600; cursor: pointer;"
+      >
+        Update Password
+      </button>
+      <p id="status" role="status" style="margin: 14px 0 0; font-size: 13px; line-height: 1.45; color: #334155;"></p>
+    </main>
+
+    <script type="module">
+      import { initializeApp } from 'firebase/app';
+      import { getAuth, verifyPasswordResetCode, confirmPasswordReset } from 'firebase/auth';
+      import { validateSignUpPassword } from './src/utils/passwordValidation.ts';
+
+      const firebaseConfig = {
+        apiKey: (import.meta.env.VITE_FIREBASE_API_KEY || '').trim(),
+        authDomain: (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '').trim(),
+        projectId: (import.meta.env.VITE_FIREBASE_PROJECT_ID || '').trim(),
+        storageBucket: (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || '').trim(),
+        messagingSenderId: (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '').trim(),
+        appId: (import.meta.env.VITE_FIREBASE_APP_ID || '').trim(),
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      const oobCode = params.get('oobCode');
+      const statusEl = document.getElementById('status');
+      const saveBtn = document.getElementById('save-btn');
+      const passwordInput = document.getElementById('new-password');
+
+      const isConfigured = Boolean(
+        firebaseConfig.apiKey &&
+          firebaseConfig.authDomain &&
+          firebaseConfig.projectId &&
+          firebaseConfig.appId
+      );
+
+      const auth = isConfigured ? getAuth(initializeApp(firebaseConfig)) : null;
+
+      if (!oobCode) {
+        statusEl.textContent = 'Missing reset code in URL.';
+        statusEl.style.color = '#b91c1c';
+        saveBtn.disabled = true;
+        saveBtn.style.opacity = '0.6';
+        saveBtn.style.cursor = 'not-allowed';
+      } else if (!auth) {
+        statusEl.textContent = 'Firebase client configuration is missing in this build.';
+        statusEl.style.color = '#b91c1c';
+        saveBtn.disabled = true;
+        saveBtn.style.opacity = '0.6';
+        saveBtn.style.cursor = 'not-allowed';
+      }
+
+      const handleUpdatePassword = async () => {
+        if (!auth || !oobCode) return;
+
+        const newPassword = passwordInput.value;
+        const validation = validateSignUpPassword(newPassword);
+        if (!validation.valid) {
+          statusEl.textContent = validation.error || 'Password does not meet security requirements.';
+          statusEl.style.color = '#b91c1c';
+          return;
+        }
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Updating...';
+        statusEl.textContent = '';
+
+        try {
+          await verifyPasswordResetCode(auth, oobCode);
+          await confirmPasswordReset(auth, oobCode, newPassword);
+          statusEl.textContent = 'Password updated! Redirecting to login...';
+          statusEl.style.color = '#15803d';
+          setTimeout(() => {
+            window.location.href = import.meta.env.BASE_URL || '/satvocabmastery/';
+          }, 1500);
+        } catch (err) {
+          statusEl.textContent = 'Invalid or expired link: ' + (err?.message || 'Please request a new reset email.');
+          statusEl.style.color = '#b91c1c';
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Update Password';
+        }
+      };
+
+      saveBtn.addEventListener('click', handleUpdatePassword);
+      passwordInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          void handleUpdatePassword();
+        }
+      });
+    </script>
+  </body>
+</html>
