@@ -3,35 +3,431 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#14205a" />
     <title>Reset Password - SAT Vocab Mastery</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px 16px;
+        background: radial-gradient(circle at top right, rgba(20, 32, 90, 0.06), transparent 42%),
+          #fafbfd;
+        color: #0f172a;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .reset-card {
+        width: 100%;
+        max-width: 460px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 24px;
+        padding: 32px;
+        box-shadow: 0 20px 45px rgba(15, 23, 42, 0.07);
+      }
+
+      .brand-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+
+      .brand-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: #14205a;
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .brand-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: #334155;
+      }
+
+      .reset-title {
+        margin: 0 0 6px;
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #0f172a;
+      }
+
+      .reset-subtitle {
+        margin: 0 0 22px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: #64748b;
+      }
+
+      .reset-form {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .pw-field-group {
+        width: 100%;
+        font-family: inherit;
+      }
+
+      .pw-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+
+      .pw-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #334155;
+      }
+
+      .pw-counter {
+        font-size: 13px;
+        font-weight: 500;
+        color: #64748b;
+        transition: color 0.18s ease;
+      }
+
+      .pw-counter.is-complete {
+        color: #15803d;
+        font-weight: 600;
+      }
+
+      .pw-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 14px;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      }
+
+      .pw-input-wrap:focus-within {
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+      }
+
+      .pw-leading-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding-left: 14px;
+        color: #94a3b8;
+        pointer-events: none;
+      }
+
+      .pw-input {
+        flex: 1;
+        width: 100%;
+        border: 0;
+        background: transparent;
+        padding: 13px 12px;
+        font-size: 15px;
+        font-family: inherit;
+        color: #0f172a;
+        outline: none;
+      }
+
+      .pw-input::placeholder {
+        color: #94a3b8;
+      }
+
+      .pw-toggle-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 14px;
+        border: 0;
+        background: transparent;
+        color: #64748b;
+        cursor: pointer;
+        border-radius: 10px;
+        transition: color 0.18s ease;
+      }
+
+      .pw-toggle-btn:hover {
+        color: #1e293b;
+      }
+
+      .pw-rules-card {
+        margin-top: 10px;
+        padding: 14px 16px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+      }
+
+      .pw-rules-grid {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 20px;
+      }
+
+      .pw-rule {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 13.5px;
+        color: #64748b;
+        transition: color 0.18s ease;
+      }
+
+      .pw-rule-indicator {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+        border-radius: 999px;
+        border: 1.5px solid #cbd5e1;
+        background: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.18s ease;
+      }
+
+      .pw-rule.is-met {
+        color: #0f172a;
+        font-weight: 500;
+      }
+
+      .pw-rule.is-met .pw-rule-indicator {
+        border-color: #16a34a;
+        background: #16a34a;
+      }
+
+      .pw-rule.is-met .pw-rule-indicator::after {
+        content: '✓';
+        font-size: 11px;
+        font-weight: 700;
+        color: #ffffff;
+        line-height: 1;
+      }
+
+      .save-btn {
+        width: 100%;
+        min-height: 46px;
+        padding: 12px 20px;
+        border: 0;
+        border-radius: 14px;
+        background: #14205a;
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.18s ease, transform 0.12s ease, opacity 0.18s ease;
+      }
+
+      .save-btn:hover:not(:disabled) {
+        background: #1d2f7a;
+      }
+
+      .save-btn:active:not(:disabled) {
+        transform: scale(0.99);
+      }
+
+      .save-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .status-banner {
+        display: none;
+        margin: 0;
+        padding: 12px 14px;
+        border-radius: 12px;
+        font-size: 13.5px;
+        line-height: 1.45;
+      }
+
+      .status-banner.is-visible {
+        display: block;
+      }
+
+      .status-banner.is-error {
+        background: #fff1f2;
+        border: 1px solid #fecdd3;
+        color: #9f1239;
+      }
+
+      .status-banner.is-success {
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        color: #065f46;
+      }
+
+      .back-link {
+        display: inline-block;
+        margin-top: 18px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #475569;
+        text-decoration: none;
+      }
+
+      .back-link:hover {
+        color: #14205a;
+        text-decoration: underline;
+      }
+
+      @media (max-width: 520px) {
+        .reset-card {
+          padding: 24px 20px;
+          border-radius: 20px;
+        }
+
+        .pw-rules-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
   </head>
-  <body style="margin: 0; background-color: #fafbfd; color: #0f172a; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
-    <main style="max-width: 420px; margin: 72px auto; padding: 28px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 20px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);">
-      <h2 style="margin: 0 0 8px; font-size: 22px; font-weight: 700;">Set a New Password</h2>
-      <p style="margin: 0 0 18px; font-size: 13px; color: #475569; line-height: 1.5;">
-        Choose a password with at least 8 characters, including uppercase, lowercase, a number, and a symbol.
+  <body>
+    <main class="reset-card">
+      <div class="brand-row">
+        <div class="brand-icon" aria-hidden="true">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          </svg>
+        </div>
+        <span class="brand-name">SAT Vocab Mastery</span>
+      </div>
+
+      <h1 class="reset-title">Set a New Password</h1>
+      <p class="reset-subtitle">
+        Create a strong password for your SAT Vocab Mastery account to restore access across devices.
       </p>
-      <input
-        type="password"
-        id="new-password"
-        placeholder="Enter new password"
-        autocomplete="new-password"
-        style="box-sizing: border-box; width: 100%; padding: 11px 12px; margin-bottom: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px;"
-      />
-      <button
-        id="save-btn"
-        type="button"
-        style="width: 100%; padding: 11px 20px; border: 0; border-radius: 10px; background: #14205a; color: #ffffff; font-size: 14px; font-weight: 600; cursor: pointer;"
-      >
-        Update Password
-      </button>
-      <p id="status" role="status" style="margin: 14px 0 0; font-size: 13px; line-height: 1.45; color: #334155;"></p>
+
+      <form id="reset-form" class="reset-form" novalidate>
+        <div class="pw-field-group">
+          <div class="pw-header">
+            <label for="new-password" class="pw-label">Password</label>
+            <span id="pw-rule-counter" class="pw-counter">0/5 rules</span>
+          </div>
+
+          <div class="pw-input-wrap">
+            <span class="pw-leading-icon" aria-hidden="true">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.9"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </span>
+
+            <input
+              id="new-password"
+              name="password"
+              type="password"
+              autocomplete="new-password"
+              placeholder="Create a strong password"
+              class="pw-input"
+              required
+            />
+
+            <button
+              id="pw-toggle-visibility"
+              type="button"
+              class="pw-toggle-btn"
+              aria-label="Show password"
+              aria-pressed="false"
+            >
+              <svg
+                id="pw-eye-icon"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.9"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+
+          <div class="pw-rules-card" aria-label="Password requirements">
+            <ul class="pw-rules-grid">
+              <li class="pw-rule" data-rule="minLength">
+                <span class="pw-rule-indicator" aria-hidden="true"></span>
+                <span>8+ characters</span>
+              </li>
+              <li class="pw-rule" data-rule="hasUpper">
+                <span class="pw-rule-indicator" aria-hidden="true"></span>
+                <span>1 uppercase letter (A–Z)</span>
+              </li>
+              <li class="pw-rule" data-rule="hasLower">
+                <span class="pw-rule-indicator" aria-hidden="true"></span>
+                <span>1 lowercase letter (a–z)</span>
+              </li>
+              <li class="pw-rule" data-rule="hasNumber">
+                <span class="pw-rule-indicator" aria-hidden="true"></span>
+                <span>1 number (0–9)</span>
+              </li>
+              <li class="pw-rule" data-rule="hasSymbol">
+                <span class="pw-rule-indicator" aria-hidden="true"></span>
+                <span>1 symbol (e.g. !@#$%)</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <p id="status" class="status-banner" role="status" aria-live="polite"></p>
+
+        <button id="save-btn" type="submit" class="save-btn">Update Password</button>
+      </form>
+
+      <a id="back-link" href="./" class="back-link">&larr; Back to SAT Vocab Mastery</a>
     </main>
 
     <script type="module">
       import { initializeApp } from 'firebase/app';
       import { getAuth, verifyPasswordResetCode, confirmPasswordReset } from 'firebase/auth';
-      import { validateSignUpPassword } from './src/utils/passwordValidation.ts';
+      import { evaluatePasswordRules } from './src/utils/passwordValidation.ts';
 
       const firebaseConfig = {
         apiKey: (import.meta.env.VITE_FIREBASE_API_KEY || '').trim(),
@@ -44,9 +440,82 @@
 
       const params = new URLSearchParams(window.location.search);
       const oobCode = params.get('oobCode');
-      const statusEl = document.getElementById('status');
-      const saveBtn = document.getElementById('save-btn');
+
+      const resetForm = document.getElementById('reset-form');
       const passwordInput = document.getElementById('new-password');
+      const ruleCounter = document.getElementById('pw-rule-counter');
+      const toggleBtn = document.getElementById('pw-toggle-visibility');
+      const eyeIcon = document.getElementById('pw-eye-icon');
+      const ruleItems = document.querySelectorAll('.pw-rule[data-rule]');
+      const saveBtn = document.getElementById('save-btn');
+      const statusEl = document.getElementById('status');
+      const backLink = document.getElementById('back-link');
+
+      const appHomeUrl = import.meta.env.BASE_URL || '/satvocabmastery/';
+      backLink.setAttribute('href', appHomeUrl);
+
+      const EYE_OPEN_MARKUP =
+        '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+      const EYE_OFF_MARKUP =
+        '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line>';
+
+      function showStatus(message, type) {
+        statusEl.textContent = message;
+        statusEl.className = `status-banner is-visible ${type === 'success' ? 'is-success' : 'is-error'}`;
+      }
+
+      function clearStatus() {
+        statusEl.textContent = '';
+        statusEl.className = 'status-banner';
+      }
+
+      function evaluatePassword(password) {
+        const evaluated = evaluatePasswordRules(password);
+        const byId = Object.fromEntries(evaluated.map((r) => [r.id, r.met]));
+        const rules = {
+          minLength: Boolean(byId.length),
+          hasUpper: Boolean(byId.uppercase),
+          hasLower: Boolean(byId.lowercase),
+          hasNumber: Boolean(byId.number),
+          hasSymbol: Boolean(byId.symbol),
+        };
+        const metCount = Object.values(rules).filter(Boolean).length;
+        return {
+          rules,
+          metCount,
+          totalRules: 5,
+          isValid: metCount === 5,
+        };
+      }
+
+      function updatePasswordUI() {
+        const { rules, metCount, totalRules, isValid } = evaluatePassword(passwordInput.value);
+
+        ruleCounter.textContent = `${metCount}/${totalRules} rules`;
+        ruleCounter.classList.toggle('is-complete', isValid);
+
+        ruleItems.forEach((item) => {
+          const key = item.dataset.rule;
+          item.classList.toggle('is-met', Boolean(rules[key]));
+        });
+      }
+
+      toggleBtn.addEventListener('click', () => {
+        const isHidden = passwordInput.type === 'password';
+        passwordInput.type = isHidden ? 'text' : 'password';
+        toggleBtn.setAttribute('aria-pressed', String(isHidden));
+        toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+        eyeIcon.innerHTML = isHidden ? EYE_OFF_MARKUP : EYE_OPEN_MARKUP;
+      });
+
+      passwordInput.addEventListener('input', () => {
+        updatePasswordUI();
+        if (statusEl.classList.contains('is-error') && oobCode && auth) {
+          clearStatus();
+        }
+      });
+
+      updatePasswordUI();
 
       const isConfigured = Boolean(
         firebaseConfig.apiKey &&
@@ -58,54 +527,45 @@
       const auth = isConfigured ? getAuth(initializeApp(firebaseConfig)) : null;
 
       if (!oobCode) {
-        statusEl.textContent = 'Missing reset code in URL.';
-        statusEl.style.color = '#b91c1c';
+        showStatus('Missing reset code in URL.', 'error');
         saveBtn.disabled = true;
-        saveBtn.style.opacity = '0.6';
-        saveBtn.style.cursor = 'not-allowed';
       } else if (!auth) {
-        statusEl.textContent = 'Firebase client configuration is missing in this build.';
-        statusEl.style.color = '#b91c1c';
+        showStatus('Firebase client configuration is missing in this build.', 'error');
         saveBtn.disabled = true;
-        saveBtn.style.opacity = '0.6';
-        saveBtn.style.cursor = 'not-allowed';
       }
 
-      const handleUpdatePassword = async () => {
+      resetForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
         if (!auth || !oobCode) return;
 
         const newPassword = passwordInput.value;
-        const validation = validateSignUpPassword(newPassword);
-        if (!validation.valid) {
-          statusEl.textContent = validation.error || 'Password does not meet security requirements.';
-          statusEl.style.color = '#b91c1c';
+        const { isValid } = evaluatePassword(newPassword);
+        if (!isValid) {
+          showStatus(
+            'Please meet all 5 password requirements before resetting your password.',
+            'error'
+          );
           return;
         }
 
         saveBtn.disabled = true;
         saveBtn.textContent = 'Updating...';
-        statusEl.textContent = '';
+        clearStatus();
 
         try {
           await verifyPasswordResetCode(auth, oobCode);
           await confirmPasswordReset(auth, oobCode, newPassword);
-          statusEl.textContent = 'Password updated! Redirecting to login...';
-          statusEl.style.color = '#15803d';
+          showStatus('Password updated! Redirecting to login...', 'success');
           setTimeout(() => {
-            window.location.href = import.meta.env.BASE_URL || '/satvocabmastery/';
+            window.location.href = appHomeUrl;
           }, 1500);
         } catch (err) {
-          statusEl.textContent = 'Invalid or expired link: ' + (err?.message || 'Please request a new reset email.');
-          statusEl.style.color = '#b91c1c';
+          showStatus(
+            'Invalid or expired link: ' + (err?.message || 'Please request a new reset email.'),
+            'error'
+          );
           saveBtn.disabled = false;
           saveBtn.textContent = 'Update Password';
-        }
-      };
-
-      saveBtn.addEventListener('click', handleUpdatePassword);
-      passwordInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          void handleUpdatePassword();
         }
       });
     </script>
