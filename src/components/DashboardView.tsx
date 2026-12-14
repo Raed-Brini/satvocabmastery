@@ -25,7 +25,7 @@ interface DashboardViewProps {
   history: TestSessionResult[];
   onStartMode: (
     mode: 'adaptive' | 'completion' | 'context' | 'mixed' | 'incorrect' | 'quick-quiz',
-    tier?: PracticeTier
+    tier?: PracticeTier,
   ) => void;
   onNavigateToTab: (tab: 'home' | 'practice' | 'incorrect' | 'directory') => void;
   onOpenSettings?: () => void;
@@ -43,9 +43,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const metrics = calculateDashboardMetrics(allWords, progressMap);
 
   const accuracy =
-    stats.totalAnswered > 0
-      ? Math.round((stats.totalCorrect / stats.totalAnswered) * 100)
-      : 100;
+    stats.totalAnswered > 0 ? Math.round((stats.totalCorrect / stats.totalAnswered) * 100) : 100;
 
   const learnedTotal = metrics.inProgressCount + metrics.masteredCount;
   const dailyGoal = getDailyGoalProgress(stats);
@@ -62,7 +60,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             Study Dashboard
           </h1>
           <p className="text-xs sm:text-sm text-slate-600">
-            Track your daily streak, Leitner mastery pipeline, weekly accuracy trends, and recent sessions.
+            Track your daily streak, Leitner mastery pipeline, weekly accuracy trends, and recent
+            sessions.
           </p>
         </div>
 
@@ -92,7 +91,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         aria-label="Today's question goal"
         data-testid="daily-goal"
         className={`rounded-2xl p-4 sm:p-5 border shadow-2xs ${
-          dailyGoal.isComplete ? 'bg-emerald-50/70 border-emerald-200' : 'bg-white border-slate-200/90'
+          dailyGoal.isComplete
+            ? 'bg-emerald-50/70 border-emerald-200'
+            : 'bg-white border-slate-200/90'
         }`}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
@@ -112,13 +113,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
             <div className="min-w-0">
               <p className="text-xs font-medium text-slate-500">Today&apos;s goal</p>
-              <p className="text-base sm:text-lg font-bold text-[#0B192C] tabular-nums" data-testid="daily-goal-status">
+              <p
+                className="text-base sm:text-lg font-bold text-[#0B192C] tabular-nums"
+                data-testid="daily-goal-status"
+              >
                 {dailyGoal.isComplete ? (
                   <>
                     Goal reached!
                     <span className="text-sm font-medium text-slate-500">
                       {' '}
-                      · {dailyGoal.done} question{dailyGoal.done === 1 ? '' : 's'} today (target {dailyGoal.goal})
+                      · {dailyGoal.done} question{dailyGoal.done === 1 ? '' : 's'} today (target{' '}
+                      {dailyGoal.goal})
                     </span>
                   </>
                 ) : (
@@ -175,7 +180,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </section>
 
       {/* 2. Streaks & Key Metrics Strip */}
-      <section aria-label="Study streaks and summary metrics" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+      <section
+        aria-label="Study streaks and summary metrics"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5"
+      >
         {/* Card 1: Daily Streak */}
         <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2">
@@ -190,7 +198,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div>
               <p className="text-xs sm:text-sm font-semibold text-slate-900">Daily Study Streak</p>
               <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 tabular-nums">
-                Best {stats.bestStreak}d <span aria-hidden="true">·</span> Today {dailyGoal.done}/{dailyGoal.goal} Qs
+                Best {stats.bestStreak}d <span aria-hidden="true">·</span> Today {dailyGoal.done}/
+                {dailyGoal.goal} Qs
               </p>
             </div>
             <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
@@ -258,7 +267,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </section>
 
       {/* 3. Active Mastery Pipeline */}
-      <section aria-label="Active mastery pipeline" className="bg-white rounded-2xl p-5 sm:p-7 shadow-2xs border border-slate-200/90 space-y-6">
+      <section
+        aria-label="Active mastery pipeline"
+        className="bg-white rounded-2xl p-5 sm:p-7 shadow-2xs border border-slate-200/90 space-y-6"
+      >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="text-lg sm:text-xl font-bold text-[#0B192C] tracking-tight">
@@ -301,19 +313,27 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3 text-slate-600 pt-1">
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-xs bg-emerald-600" />
-              <span className="text-[11px] tabular-nums"><strong>{metrics.masteredCount}</strong> Mastered</span>
+              <span className="text-[11px] tabular-nums">
+                <strong>{metrics.masteredCount}</strong> Mastered
+              </span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-xs bg-[#0B192C]" />
-              <span className="text-[11px] tabular-nums"><strong>{metrics.reviewingCount}</strong> Reviewing</span>
+              <span className="text-[11px] tabular-nums">
+                <strong>{metrics.reviewingCount}</strong> Reviewing
+              </span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-xs bg-rose-500" />
-              <span className="text-[11px] tabular-nums"><strong>{metrics.learningCount}</strong> Needs review</span>
+              <span className="text-[11px] tabular-nums">
+                <strong>{metrics.learningCount}</strong> Needs review
+              </span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-xs bg-slate-300" />
-              <span className="text-[11px] tabular-nums"><strong>{metrics.unseenCount}</strong> Unseen</span>
+              <span className="text-[11px] tabular-nums">
+                <strong>{metrics.unseenCount}</strong> Unseen
+              </span>
             </div>
           </div>
         </div>
@@ -333,7 +353,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={() => onNavigateToTab('incorrect')}
             className="text-left bg-slate-50/80 hover:bg-slate-100 rounded-xl p-3.5 border border-slate-200/80 transition-colors cursor-pointer"
           >
-            <span className="text-[11px] font-medium text-rose-700 block">Stage 2: Needs review</span>
+            <span className="text-[11px] font-medium text-rose-700 block">
+              Stage 2: Needs review
+            </span>
             <span className="text-lg sm:text-xl font-bold text-[#0B192C] mt-1 block tabular-nums">
               {metrics.learningCount}
             </span>
@@ -360,7 +382,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="bg-slate-50/90 px-4 py-3 rounded-xl border border-slate-200/70 flex items-start gap-2.5 text-xs text-slate-600">
           <Target className="w-4 h-4 text-[#0B192C] shrink-0 mt-0.5" aria-hidden="true" />
           <p className="leading-relaxed">
-            <strong className="text-slate-900">Retention Principle:</strong> Missed words remain active and reappear across distinct academic sentences until answered correctly three times in a row.
+            <strong className="text-slate-900">Retention Principle:</strong> Missed words remain
+            active and reappear across distinct academic sentences until answered correctly three
+            times in a row.
           </p>
         </div>
       </section>
@@ -373,7 +397,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       />
 
       {/* 5. Recent Sessions */}
-      <section aria-label="Recent practice sessions" className="bg-white rounded-2xl p-5 sm:p-6 shadow-2xs border border-slate-200/90 space-y-4">
+      <section
+        aria-label="Recent practice sessions"
+        className="bg-white rounded-2xl p-5 sm:p-6 shadow-2xs border border-slate-200/90 space-y-4"
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <History className="w-4 h-4 text-[#0B192C]" aria-hidden="true" />
@@ -388,7 +415,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="py-8 px-4 text-center rounded-xl bg-slate-50/80 border border-slate-200/70 space-y-2.5">
             <p className="text-sm font-semibold text-slate-900">No sessions completed yet</p>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
-              Finish any practice set or 2-minute sprint to see your session accuracy, question counts, and retired words logged here.
+              Finish any practice set or 2-minute sprint to see your session accuracy, question
+              counts, and retired words logged here.
             </p>
             <div className="pt-1">
               <button
@@ -413,7 +441,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               });
 
               return (
-                <div key={session.id} className="py-3 flex items-center justify-between text-xs sm:text-sm">
+                <div
+                  key={session.id}
+                  className="py-3 flex items-center justify-between text-xs sm:text-sm"
+                >
                   <div className="flex items-center gap-3">
                     <div
                       className={`w-9 h-9 rounded-lg flex items-center justify-center font-bold text-xs tabular-nums ${

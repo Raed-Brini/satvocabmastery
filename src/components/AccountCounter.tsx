@@ -40,7 +40,7 @@ export const AccountCounter: React.FC<AccountCounterProps> = ({ className = '' }
           if (!cancelled) {
             setTotalAccounts(null);
           }
-        }
+        },
       );
     });
 
@@ -65,9 +65,7 @@ export const AccountCounter: React.FC<AccountCounterProps> = ({ className = '' }
     >
       <Users className="w-3.5 h-3.5 text-brand-700 shrink-0" aria-hidden="true" />
       <span>
-        <strong className="font-semibold text-slate-700">
-          {totalAccounts.toLocaleString()}
-        </strong>{' '}
+        <strong className="font-semibold text-slate-700">{totalAccounts.toLocaleString()}</strong>{' '}
         {label}
       </span>
     </div>

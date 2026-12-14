@@ -1,10 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  mergeProgressMaps,
-  mergeSessionHistory,
-  mergeUserStats,
-} from './syncMerge.ts';
+import { mergeProgressMaps, mergeSessionHistory, mergeUserStats } from './syncMerge.ts';
 import { WordProgress, UserStats, getLocalDateString } from './srsEngine.ts';
 import { TestSessionResult } from './storage.ts';
 

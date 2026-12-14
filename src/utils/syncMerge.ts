@@ -10,7 +10,7 @@ import { TestSessionResult } from './storage.ts';
 export function hasStudyActivity(
   progress: Record<string, WordProgress>,
   stats: UserStats,
-  history: TestSessionResult[]
+  history: TestSessionResult[],
 ): boolean {
   return (
     Object.keys(progress || {}).length > 0 ||
@@ -45,7 +45,7 @@ function choosePreferredWordProgress(local: WordProgress, cloud: WordProgress): 
 
 export function mergeProgressMaps(
   local: Record<string, WordProgress>,
-  cloud: Record<string, WordProgress>
+  cloud: Record<string, WordProgress>,
 ): Record<string, WordProgress> {
   const merged: Record<string, WordProgress> = { ...(cloud || {}) };
 
@@ -63,7 +63,7 @@ export function mergeProgressMaps(
 
 export function mergeSessionHistory(
   localHistory: TestSessionResult[],
-  cloudHistory: TestSessionResult[]
+  cloudHistory: TestSessionResult[],
 ): TestSessionResult[] {
   const byId = new Map<string, TestSessionResult>();
 
@@ -107,7 +107,10 @@ export function mergeUserStats(params: {
       : normalizedCloud.lastActiveDate;
 
   let currentStreak = 0;
-  if (isRecentActive(normalizedLocal.lastActiveDate) && isRecentActive(normalizedCloud.lastActiveDate)) {
+  if (
+    isRecentActive(normalizedLocal.lastActiveDate) &&
+    isRecentActive(normalizedCloud.lastActiveDate)
+  ) {
     currentStreak = Math.max(normalizedLocal.currentStreak, normalizedCloud.currentStreak);
   } else if (isRecentActive(normalizedLocal.lastActiveDate)) {
     currentStreak = normalizedLocal.currentStreak;
@@ -124,11 +127,7 @@ export function mergeUserStats(params: {
       totalCorrect: normalizedCloud.totalCorrect + normalizedLocal.totalCorrect,
       totalIncorrect: normalizedCloud.totalIncorrect + normalizedLocal.totalIncorrect,
       currentStreak,
-      bestStreak: Math.max(
-        normalizedCloud.bestStreak,
-        normalizedLocal.bestStreak,
-        currentStreak
-      ),
+      bestStreak: Math.max(normalizedCloud.bestStreak, normalizedLocal.bestStreak, currentStreak),
       lastActiveDate: newerDate,
       dailyGoal: normalizedCloud.dailyGoal || normalizedLocal.dailyGoal || 20,
       todayCount: cloudToday + localToday,
@@ -140,11 +139,7 @@ export function mergeUserStats(params: {
     totalCorrect: Math.max(normalizedCloud.totalCorrect, normalizedLocal.totalCorrect),
     totalIncorrect: Math.max(normalizedCloud.totalIncorrect, normalizedLocal.totalIncorrect),
     currentStreak,
-    bestStreak: Math.max(
-      normalizedCloud.bestStreak,
-      normalizedLocal.bestStreak,
-      currentStreak
-    ),
+    bestStreak: Math.max(normalizedCloud.bestStreak, normalizedLocal.bestStreak, currentStreak),
     lastActiveDate: newerDate,
     dailyGoal: normalizedCloud.dailyGoal || normalizedLocal.dailyGoal || 20,
     todayCount: Math.max(cloudToday, localToday),

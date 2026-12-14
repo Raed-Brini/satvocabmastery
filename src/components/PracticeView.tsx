@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useLayoutEffect, useRef} from'react';
-import confetti from'canvas-confetti';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import confetti from 'canvas-confetti';
 import {
   Lightbulb,
   CheckCircle2,
@@ -8,11 +8,11 @@ import {
   EyeOff,
   ChevronRight,
   AlertCircle,
-} from'lucide-react';
-import { VocabWord} from'../data/vocabList.ts';
+} from 'lucide-react';
+import { VocabWord } from '../data/vocabList.ts';
 import { WordProgress, recordAnswer } from '../utils/srsEngine.ts';
 import type { QuestionItem } from '../utils/questionGenerator.ts';
-import { TestSessionResult} from'../utils/storage.ts';
+import { TestSessionResult } from '../utils/storage.ts';
 import { getPracticeKeyAction } from '../utils/practiceKeys.ts';
 import { PracticeResults } from './PracticeResults.tsx';
 import { AnswerOptionCard } from './AnswerOptionCard.tsx';
@@ -42,7 +42,7 @@ interface PracticeViewProps {
   initialMode?: PracticeMode;
   initialTier?: TierFilter;
   preselectedWords?: VocabWord[];
-  onNavigateToTab: (tab:'dashboard' |'incorrect' |'directory') => void;
+  onNavigateToTab: (tab: 'dashboard' | 'incorrect' | 'directory') => void;
 }
 
 export const PracticeView: React.FC<PracticeViewProps> = ({
@@ -50,8 +50,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   progressMap,
   onUpdateProgress,
   onRecordSession,
-  initialMode ='adaptive',
-  initialTier ='all',
+  initialMode = 'adaptive',
+  initialTier = 'all',
   preselectedWords,
   onNavigateToTab,
 }) => {
@@ -59,7 +59,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [mode, setMode] = useState<PracticeMode>(initialMode);
   const [tierFilter, setTierFilter] = useState<TierFilter>(initialTier);
   const [questionCount, setQuestionCount] = useState<number>(10);
-  const [timedMode, setTimedMode] = useState<boolean>(initialMode ==='quick-quiz');
+  const [timedMode, setTimedMode] = useState<boolean>(initialMode === 'quick-quiz');
 
   // Active Session State
   const [isPracticing, setIsPracticing] = useState<boolean>(false);
@@ -70,18 +70,18 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [isAnswerSubmitted, setIsAnswerSubmitted] = useState<boolean>(false);
   const [strikethroughOptions, setStrikethroughOptions] = useState<Record<string, boolean>>({});
   const [eliminateToolActive, setEliminateToolActive] = useState<boolean>(false);
-  const [timerSeconds, setTimerSeconds] = useState<number>(initialMode ==='quick-quiz' ? 24 : 60);
+  const [timerSeconds, setTimerSeconds] = useState<number>(initialMode === 'quick-quiz' ? 24 : 60);
 
   // Session Results Tracking
   const [sessionResults, setSessionResults] = useState<{
     correctCount: number;
     incorrectWords: VocabWord[];
     masteredWords: VocabWord[];
-}>({
+  }>({
     correctCount: 0,
     incorrectWords: [],
     masteredWords: [],
-});
+  });
 
   const submitHandlerRef = useRef<() => void>(() => {});
   const nextHandlerRef = useRef<() => void>(() => {});
@@ -91,21 +91,21 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   // Sync mode and tier when launched from Dashboard
   useEffect(() => {
     setMode(initialMode);
-    if (initialMode ==='quick-quiz') {
+    if (initialMode === 'quick-quiz') {
       setTimedMode(true);
-}
-}, [initialMode]);
+    }
+  }, [initialMode]);
 
   useEffect(() => {
     setTierFilter(initialTier);
-}, [initialTier]);
+  }, [initialTier]);
 
   // Handle preselected words directly if passed
   useEffect(() => {
     if (preselectedWords && preselectedWords.length > 0) {
       startSessionWithWords(preselectedWords);
-}
-}, [preselectedWords]);
+    }
+  }, [preselectedWords]);
 
   // Timer countdown (pure state decrement only; never call parent callbacks inside updater)
   useEffect(() => {
@@ -113,17 +113,17 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
     const interval = setInterval(() => {
       setTimerSeconds((prev) => (prev > 0 ? prev - 1 : 0));
-}, 1000);
+    }, 1000);
 
     return () => clearInterval(interval);
-}, [isPracticing, isAnswerSubmitted, timedMode, isComplete, currentIndex]);
+  }, [isPracticing, isAnswerSubmitted, timedMode, isComplete, currentIndex]);
 
   // Auto-submit safely outside state updater when timer reaches 0
   useEffect(() => {
     if (isPracticing && !isAnswerSubmitted && timedMode && !isComplete && timerSeconds === 0) {
       submitHandlerRef.current();
-}
-}, [timerSeconds, isPracticing, isAnswerSubmitted, timedMode, isComplete]);
+    }
+  }, [timerSeconds, isPracticing, isAnswerSubmitted, timedMode, isComplete]);
 
   // Keyboard shortcuts: A–D or 1–4 to pick, Enter to submit / go to the next question
   useEffect(() => {
@@ -133,24 +133,24 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       const action = getPracticeKeyAction(e, {
         isAnswerSubmitted,
         hasSelection: selectedOptionId !== null,
-});
+      });
       if (!action) return;
       e.preventDefault();
-      if (action.type ==='select') {
+      if (action.type === 'select') {
         setSelectedOptionId(action.optionId);
-} else if (action.type ==='submit') {
+      } else if (action.type === 'submit') {
         submitHandlerRef.current();
-} else {
+      } else {
         nextHandlerRef.current();
-}
-};
+      }
+    };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-}, [isPracticing, isComplete, isAnswerSubmitted, selectedOptionId, currentIndex]);
+  }, [isPracticing, isComplete, isAnswerSubmitted, selectedOptionId, currentIndex]);
 
   const startSessionWithWords = (targetWords: VocabWord[]) => {
-    const isQuickQuiz = mode ==='quick-quiz';
+    const isQuickQuiz = mode === 'quick-quiz';
     const generated = buildSessionQuestions(targetWords, mode, progressMap, allWords);
 
     setQuestions(generated);
@@ -163,11 +163,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       correctCount: 0,
       incorrectWords: [],
       masteredWords: [],
-});
+    });
     setIsPracticing(true);
     setIsComplete(false);
     scrollViewportToTop();
-};
+  };
 
   useLayoutEffect(() => {
     if (isPracticing || isComplete) {
@@ -176,9 +176,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   }, [isPracticing, isComplete, currentIndex]);
 
   const handleStartSession = () => {
-    if (mode ==='quick-quiz') setTimedMode(true);
-    startSessionWithWords(selectSessionWords(allWords, progressMap, mode, tierFilter, questionCount));
-};
+    if (mode === 'quick-quiz') setTimedMode(true);
+    startSessionWithWords(
+      selectSessionWords(allWords, progressMap, mode, tierFilter, questionCount),
+    );
+  };
 
   const currentQ = questions[currentIndex];
 
@@ -193,45 +195,43 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     const updatedProg = recordAnswer(currentProg, currentQ.word.id, isCorrect, {
       questionType: currentQ.type,
       questionText: currentQ.rawSentence,
-      userAnswer: chosenOption ? chosenOption.text :'(Timeout / Unanswered)',
+      userAnswer: chosenOption ? chosenOption.text : '(Timeout / Unanswered)',
       correctAnswer:
-        currentQ.type ==='sentence-completion'
-          ? currentQ.word.word
-          : currentQ.word.definition,
-});
+        currentQ.type === 'sentence-completion' ? currentQ.word.word : currentQ.word.definition,
+    });
 
     const newMap = {
       ...progressMap,
       [currentQ.word.id]: updatedProg,
-};
+    };
     onUpdateProgress(newMap);
 
     const newIncorrect = [...sessionResults.incorrectWords];
     const newMastered = [...sessionResults.masteredWords];
 
     if (isCorrect) {
-      if (updatedProg.status ==='mastered') {
+      if (updatedProg.status === 'mastered') {
         newMastered.push(currentQ.word);
         try {
           confetti({
             particleCount: 80,
             spread: 60,
-            origin: { y: 0.7},
-});
-} catch (e) {}
-}
-} else {
+            origin: { y: 0.7 },
+          });
+        } catch (e) {}
+      }
+    } else {
       newIncorrect.push(currentQ.word);
-}
+    }
 
     setSessionResults({
       correctCount: sessionResults.correctCount + (isCorrect ? 1 : 0),
       incorrectWords: newIncorrect,
       masteredWords: newMastered,
-});
+    });
 
     setIsAnswerSubmitted(true);
-};
+  };
 
   const handleNextQuestion = () => {
     if (currentIndex + 1 < questions.length) {
@@ -239,25 +239,25 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       setSelectedOptionId(null);
       setIsAnswerSubmitted(false);
       setStrikethroughOptions({});
-      setTimerSeconds(mode ==='quick-quiz' ? 24 : 60);
-} else {
+      setTimerSeconds(mode === 'quick-quiz' ? 24 : 60);
+    } else {
       finishSession();
-}
-};
+    }
+  };
 
   const finishSession = () => {
     setIsComplete(true);
     setIsPracticing(false);
 
     const sessionRecord: TestSessionResult = {
-      id:`session_${Date.now()}`,
+      id: `session_${Date.now()}`,
       timestamp: Date.now(),
       mode,
       total: questions.length,
       correct: sessionResults.correctCount,
       incorrectWords: sessionResults.incorrectWords.map((w) => w.word),
       masteredWords: sessionResults.masteredWords.map((w) => w.word),
-};
+    };
     onRecordSession(sessionRecord);
 
     if (sessionResults.correctCount >= Math.ceil(questions.length * 0.8)) {
@@ -265,16 +265,16 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         confetti({
           particleCount: 120,
           spread: 80,
-          origin: { y: 0.6},
-});
-} catch (e) {}
-}
-};
+          origin: { y: 0.6 },
+        });
+      } catch (e) {}
+    }
+  };
 
   useEffect(() => {
     submitHandlerRef.current = handleSubmitAnswer;
     nextHandlerRef.current = handleNextQuestion;
-});
+  });
 
   // 1. SESSION COMPLETE SCREEN
   if (isComplete) {
@@ -303,7 +303,10 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     const consecutive = progressForWord?.consecutiveCorrect || 0;
 
     return (
-      <div data-practice-root className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-24 md:pb-6 space-y-5 sm:space-y-6">
+      <div
+        data-practice-root
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-24 md:pb-6 space-y-5 sm:space-y-6"
+      >
         {/* SAT Digital Exam Top Bar */}
         <div className="bg-white rounded-2xl px-4 sm:px-6 py-3.5 sm:py-4 shadow-xs border border-slate-200/90 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 sm:gap-4 min-w-0">
@@ -312,12 +315,12 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             </span>
             <div className="w-24 sm:w-44 bg-slate-100 h-2 rounded-full overflow-hidden hidden sm:block">
               <div
-                style={{ width:`${((currentIndex + 1) / questions.length) * 100}%`}}
+                style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
                 className="bg-brand-700 h-full transition-all duration-300"
               />
             </div>
             <span className="text-2xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 truncate">
-              {currentQ.type ==='sentence-completion' ?'Sentence Completion' :'Words in Context'}
+              {currentQ.type === 'sentence-completion' ? 'Sentence Completion' : 'Words in Context'}
             </span>
           </div>
 
@@ -327,9 +330,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               onClick={() => setEliminateToolActive(!eliminateToolActive)}
               className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                 eliminateToolActive
-                  ?'bg-rose-50 border-rose-300 text-rose-700'
-                  :'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-}`}
+                  ? 'bg-rose-50 border-rose-300 text-rose-700'
+                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+              }`}
               title="Toggle Option Elimination Mode (Cross out choices)"
             >
               <EyeOff className="w-3.5 h-3.5" />
@@ -341,9 +344,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               <div
                 className={`flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-mono font-bold tabular-nums ${
                   timerSeconds <= 15
-                    ?'bg-rose-100 text-rose-700 animate-pulse'
-                    :'bg-slate-100 text-slate-700'
-}`}
+                    ? 'bg-rose-100 text-rose-700 animate-pulse'
+                    : 'bg-slate-100 text-slate-700'
+                }`}
               >
                 <Clock className="w-3.5 h-3.5" />
                 <span>{timerSeconds}s</span>
@@ -368,11 +371,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                   <button
                     onClick={() =>
                       speakText(
-                        currentQ.type ==='sentence-completion' && !isAnswerSubmitted
+                        currentQ.type === 'sentence-completion' && !isAnswerSubmitted
                           ? getSpeakableBlankedSentence(currentQ.sentenceParts.before)
-                          : currentQ.rawSentence
+                          : currentQ.rawSentence,
                       )
-}
+                    }
                     className="flex items-center gap-1 text-slate-600 hover:text-brand-700 transition-colors cursor-pointer"
                     title="Listen to the passage"
                     aria-label="Listen to the passage"
@@ -402,14 +405,15 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
             {/* Detailed Solution & Strategy Breakdown */}
             {isAnswerSubmitted && (
-              <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-xs border border-slate-200/90 space-y-4 animate-in fade-in duration-300">
+              <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-xs border border-slate-200/90 space-y-4 ui-fade-in">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <h4 className="font-bold text-slate-900 text-sm uppercase tracking-wider flex items-center gap-2">
                     <Lightbulb className="w-4 h-4 text-brand-700" />
                     <span>SAT Strategy &amp; Context Analysis</span>
                   </h4>
                   <span className="text-xs text-slate-500 font-medium">
-                    Word: <strong className="text-slate-900">{currentQ.word.word}</strong> ({currentQ.word.pos})
+                    Word: <strong className="text-slate-900">{currentQ.word.word}</strong> (
+                    {currentQ.word.pos})
                   </span>
                 </div>
 
@@ -441,7 +445,10 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                     </span>
                     <div className="space-y-1.5 text-xs">
                       {currentQ.explanation.distractors.map((d, idx) => (
-                        <div key={idx} className="flex items-start gap-2 bg-slate-50/80 p-2 rounded-lg">
+                        <div
+                          key={idx}
+                          className="flex items-start gap-2 bg-slate-50/80 p-2 rounded-lg"
+                        >
                           <span className="text-rose-500 font-bold shrink-0">✕</span>
                           <span className="text-slate-600">{d.meaningOrNote}</span>
                         </div>
@@ -470,7 +477,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               </div>
 
               {/* 4 Multiple Choice Options (A, B, C, D) */}
-              <div className="grid grid-cols-1 gap-2.5 sm:gap-3" role="radiogroup" aria-label="Multiple choice options">
+              <div
+                className="grid grid-cols-1 gap-2.5 sm:gap-3"
+                role="radiogroup"
+                aria-label="Multiple choice options"
+              >
                 {currentQ.options.map((option) => (
                   <AnswerOptionCard
                     key={option.id}
@@ -481,7 +492,10 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                     eliminateToolActive={eliminateToolActive}
                     onSelect={() => setSelectedOptionId(option.id)}
                     onToggleStrike={() =>
-                      setStrikethroughOptions((prev) => ({ ...prev, [option.id]: !prev[option.id] }))
+                      setStrikethroughOptions((prev) => ({
+                        ...prev,
+                        [option.id]: !prev[option.id],
+                      }))
                     }
                   />
                 ))}
@@ -495,14 +509,15 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                     disabled={!selectedOptionId}
                     className={`w-full py-3.5 rounded-xl font-bold text-sm transition-all shadow-sm flex items-center justify-center gap-2 ${
                       selectedOptionId
-                        ?'bg-brand-700 hover:bg-brand-800 text-white cursor-pointer shadow-brand-700/20 active:scale-[0.99]'
-                        :'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
-}`}
+                        ? 'bg-brand-700 hover:bg-brand-800 text-white cursor-pointer shadow-brand-700/20 active:scale-[0.99]'
+                        : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
+                    }`}
                   >
                     <span>Submit Answer</span>
                   </button>
                   <p className="text-center text-2xs text-slate-400">
-                    Keyboard: <strong>A–D</strong> or <strong>1–4</strong> to select · <strong>Enter</strong> to submit
+                    Keyboard: <strong>A–D</strong> or <strong>1–4</strong> to select ·{' '}
+                    <strong>Enter</strong> to submit
                   </p>
                 </div>
               )}
@@ -514,9 +529,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                   <div
                     className={`p-3.5 rounded-xl border flex items-start gap-3 ${
                       isChosenOptionCorrect
-                        ?'bg-emerald-50 border-emerald-200 text-emerald-950'
-                        :'bg-rose-50 border-rose-200 text-rose-950'
-}`}
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                        : 'bg-rose-50 border-rose-200 text-rose-950'
+                    }`}
                   >
                     {isChosenOptionCorrect ? (
                       <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
@@ -526,7 +541,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                     <div className="space-y-1 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <h4 className="font-bold text-sm">
-                          {isChosenOptionCorrect ?'Correct! Excellent deduction.' :'Incorrect.'}
+                          {isChosenOptionCorrect ? 'Correct! Excellent deduction.' : 'Incorrect.'}
                         </h4>
                         <button
                           type="button"
@@ -542,14 +557,14 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                       </div>
                       <p>
                         {isChosenOptionCorrect
-                          ?`"${currentQ.word.word}" fits both tone and logical requirements.`
-                          :`Correct was (${currentQ.correctOptionId})"${
+                          ? `"${currentQ.word.word}" fits both tone and logical requirements.`
+                          : `Correct was (${currentQ.correctOptionId})"${
                               currentQ.options.find((o) => o.isCorrect)?.text
-}".`}
+                            }".`}
                       </p>
                       <div className="pt-1">
                         {isChosenOptionCorrect ? (
-                          progressForWord?.status ==='mastered' ? (
+                          progressForWord?.status === 'mastered' ? (
                             <span className="text-emerald-800 bg-emerald-100/90 px-2 py-0.5 rounded-md font-semibold inline-block">
                               ✓ Mastered &amp; Retired from Active Rotation!
                             </span>
@@ -572,7 +587,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                     onClick={handleNextQuestion}
                     className="w-full py-3.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm shadow-sm shadow-brand-700/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
                   >
-                    <span>{currentIndex + 1 < questions.length ?'Next Question' :'Complete & View Results'}</span>
+                    <span>
+                      {currentIndex + 1 < questions.length
+                        ? 'Next Question'
+                        : 'Complete & View Results'}
+                    </span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
                   <p className="text-center text-2xs text-slate-400">
@@ -592,9 +611,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               disabled={!selectedOptionId}
               className={`w-full py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${
                 selectedOptionId
-                  ?'bg-brand-700 text-white shadow-md shadow-brand-700/20 cursor-pointer'
-                  :'bg-slate-200 text-slate-400 cursor-not-allowed'
-}`}
+                  ? 'bg-brand-700 text-white shadow-md shadow-brand-700/20 cursor-pointer'
+                  : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+              }`}
             >
               <span>Submit Answer</span>
             </button>
@@ -603,14 +622,14 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               onClick={handleNextQuestion}
               className="w-full py-3 rounded-xl bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-700/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span>{currentIndex + 1 < questions.length ?'Next Question' :'View Results'}</span>
+              <span>{currentIndex + 1 < questions.length ? 'Next Question' : 'View Results'}</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           )}
         </div>
       </div>
     );
-}
+  }
 
   // 3. LAUNCHER / SETUP SCREEN
   return (

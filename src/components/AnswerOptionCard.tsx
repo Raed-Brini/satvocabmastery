@@ -120,15 +120,21 @@ export const AnswerOptionCard: React.FC<AnswerOptionCardProps> = ({
           }}
           disabled={isAnswerSubmitted}
           className={`p-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-            isStriked ? 'bg-rose-100 text-rose-700' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'
+            isStriked
+              ? 'bg-rose-100 text-rose-700'
+              : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'
           }`}
           title="Cross out option"
         >
           <EyeOff className="w-3.5 h-3.5" />
         </button>
 
-        {isAnswerSubmitted && option.isCorrect && <CheckCircle2 className="w-5 h-5 text-emerald-600" />}
-        {isAnswerSubmitted && isSelected && !option.isCorrect && <XCircle className="w-5 h-5 text-rose-600" />}
+        {isAnswerSubmitted && option.isCorrect && (
+          <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+        )}
+        {isAnswerSubmitted && isSelected && !option.isCorrect && (
+          <XCircle className="w-5 h-5 text-rose-600" />
+        )}
       </div>
     </div>
   );

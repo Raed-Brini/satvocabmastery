@@ -9,17 +9,13 @@ export interface SafeSignOutParams {
 }
 
 export type SafeSignOutResult =
-  | { signedOut: true }
-  | { signedOut: false; reason: 'save-failed'; message: string };
+  { signedOut: true } | { signedOut: false; reason: 'save-failed'; message: string };
 
 /**
  * Cloud writes are only allowed once an initial cloud read has succeeded
  * ('found' or 'empty') for the exact signed-in user ID.
  */
-export function canWriteToCloud(
-  cloudLoadedUid: string | null,
-  currentUid: string | null
-): boolean {
+export function canWriteToCloud(cloudLoadedUid: string | null, currentUid: string | null): boolean {
   return Boolean(currentUid && cloudLoadedUid === currentUid);
 }
 
@@ -29,9 +25,7 @@ export function canWriteToCloud(
  * sign-out is aborted and local browser state is kept intact unless the user
  * explicitly confirms discarding unsaved work.
  */
-export async function executeSafeSignOut(
-  params: SafeSignOutParams
-): Promise<SafeSignOutResult> {
+export async function executeSafeSignOut(params: SafeSignOutParams): Promise<SafeSignOutResult> {
   const {
     hasUnsavedChanges,
     isCloudLoaded,

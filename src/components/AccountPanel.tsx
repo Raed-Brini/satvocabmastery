@@ -53,7 +53,7 @@ export const AccountPanel: React.FC<AccountPanelProps> = ({
       }
     } catch {
       setSignOutWarning(
-        'Could not save your latest progress to the cloud. Your work is still stored safely in this browser.'
+        'Could not save your latest progress to the cloud. Your work is still stored safely in this browser.',
       );
     } finally {
       setIsSigningOut(false);
@@ -118,19 +118,24 @@ export const AccountPanel: React.FC<AccountPanelProps> = ({
         <div className="text-xs text-slate-600 leading-relaxed">
           <p className="font-semibold text-slate-900 mb-0.5">Protected personal backup</p>
           <p>
-            Your daily streak, spaced-repetition queue, and saved incorrect words stay private to your account.
+            Your daily streak, spaced-repetition queue, and saved incorrect words stay private to
+            your account.
           </p>
         </div>
       </div>
 
       {confirmDeleteAccount ? (
-        <form onSubmit={handleConfirmDeleteAccount} className="bg-rose-50 border border-rose-200 rounded-2xl p-4 space-y-3">
+        <form
+          onSubmit={handleConfirmDeleteAccount}
+          className="bg-rose-50 border border-rose-200 rounded-2xl p-4 space-y-3"
+        >
           <div className="flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
             <div className="text-xs text-rose-900 space-y-1">
               <p className="font-bold">Delete account and cloud progress?</p>
               <p>
-                Enter your current password to confirm. This permanently removes your Firebase account, profile, and synced vocabulary records.
+                Enter your current password to confirm. This permanently removes your Firebase
+                account, profile, and synced vocabulary records.
               </p>
             </div>
           </div>
@@ -169,10 +174,7 @@ export const AccountPanel: React.FC<AccountPanelProps> = ({
           </div>
         </form>
       ) : signOutWarning ? (
-        <div
-          role="alert"
-          className="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3"
-        >
+        <div role="alert" className="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
             <div className="text-xs text-amber-950 space-y-1">

@@ -47,23 +47,98 @@ function escapeRegExp(value: string): string {
  */
 const SEMANTIC_CLUSTERS: string[][] = [
   // Verbs: reduce / lessen / weaken / calm
-  ['abate', 'alleviate', 'assuage', 'attenuate', 'curtail', 'diminish', 'mitigate', 'temper', 'wane', 'abridge', 'truncate', 'deplete'],
+  [
+    'abate',
+    'alleviate',
+    'assuage',
+    'attenuate',
+    'curtail',
+    'diminish',
+    'mitigate',
+    'temper',
+    'wane',
+    'abridge',
+    'truncate',
+    'deplete',
+  ],
   // Verbs: increase / strengthen / improve / support
-  ['augment', 'bolster', 'buttress', 'enhance', 'foster', 'proliferate', 'sustain', 'ameliorate', 'expedite', 'facilitate'],
+  [
+    'augment',
+    'bolster',
+    'buttress',
+    'enhance',
+    'foster',
+    'proliferate',
+    'sustain',
+    'ameliorate',
+    'expedite',
+    'facilitate',
+  ],
   // Verbs: prove / verify / support with evidence / examine
   ['corroborate', 'substantiate', 'vindicate', 'scrutinize', 'discern'],
   // Verbs: disprove / reject / oppose / criticize
-  ['belie', 'contradict', 'debunk', 'dismiss', 'dispute', 'disparage', 'negate', 'rebut', 'recant', 'refute', 'repudiate'],
+  [
+    'belie',
+    'contradict',
+    'debunk',
+    'dismiss',
+    'dispute',
+    'disparage',
+    'negate',
+    'rebut',
+    'recant',
+    'refute',
+    'repudiate',
+  ],
   // Verbs: hinder / prevent / avoid / yield
-  ['circumvent', 'eschew', 'hinder', 'impede', 'inhibit', 'preclude', 'repress', 'stymie', 'thwart', 'obviate', 'forfeit', 'succumb', 'waive', 'concede'],
+  [
+    'circumvent',
+    'eschew',
+    'hinder',
+    'impede',
+    'inhibit',
+    'preclude',
+    'repress',
+    'stymie',
+    'thwart',
+    'obviate',
+    'forfeit',
+    'succumb',
+    'waive',
+    'concede',
+  ],
   // Verbs: worsen / stir up / harm
   ['aggravate', 'exacerbate', 'provoke', 'undermine', 'retaliate'],
   // Verbs: emphasize / assert / announce / explain / show
-  ['accentuate', 'assert', 'contend', 'delineate', 'depict', 'enumerate', 'evince', 'expound', 'invoke', 'posit', 'proclaim', 'underscore', 'hypothesize'],
+  [
+    'accentuate',
+    'assert',
+    'contend',
+    'delineate',
+    'depict',
+    'enumerate',
+    'evince',
+    'expound',
+    'invoke',
+    'posit',
+    'proclaim',
+    'underscore',
+    'hypothesize',
+  ],
   // Verbs: represent / exemplify / hint / predict
   ['embody', 'epitomize', 'exemplify', 'foretell', 'prefigure', 'allude'],
   // Verbs: combine / merge / surround / settle
-  ['coalesce', 'conflate', 'encompass', 'engulf', 'juxtapose', 'reconcile', 'synthesize', 'mediate', 'subsume'],
+  [
+    'coalesce',
+    'conflate',
+    'encompass',
+    'engulf',
+    'juxtapose',
+    'reconcile',
+    'synthesize',
+    'mediate',
+    'subsume',
+  ],
   // Verbs: copy / follow / obey
   ['adhere', 'cling', 'conform', 'emulate', 'imitate', 'replicate'],
   // Verbs: spread / hide / fabricate
@@ -78,45 +153,256 @@ const SEMANTIC_CLUSTERS: string[][] = [
   ['bolster', 'buttress', 'corroborate', 'substantiate'],
 
   // Adjectives: unclear / mysterious / confusing / hidden
-  ['ambiguous', 'arcane', 'enigmatic', 'equivocal', 'esoteric', 'inexplicable', 'inscrutable', 'nebulous', 'obscure', 'opaque', 'vague', 'implicit', 'subtle', 'inconspicuous', 'unobtrusive', 'latent'],
+  [
+    'ambiguous',
+    'arcane',
+    'enigmatic',
+    'equivocal',
+    'esoteric',
+    'inexplicable',
+    'inscrutable',
+    'nebulous',
+    'obscure',
+    'opaque',
+    'vague',
+    'implicit',
+    'subtle',
+    'inconspicuous',
+    'unobtrusive',
+    'latent',
+  ],
   // Adjectives: clear / obvious / outspoken / honest
-  ['articulate', 'candid', 'cogent', 'coherent', 'compelling', 'eloquent', 'explicit', 'lucid', 'manifest', 'pellucid', 'unequivocal', 'overt', 'stark', 'earnest'],
+  [
+    'articulate',
+    'candid',
+    'cogent',
+    'coherent',
+    'compelling',
+    'eloquent',
+    'explicit',
+    'lucid',
+    'manifest',
+    'pellucid',
+    'unequivocal',
+    'overt',
+    'stark',
+    'earnest',
+  ],
   // Adjectives: brief / quiet / few words
   ['concise', 'laconic', 'reticent', 'taciturn', 'tacit'],
   // Adjectives: talkative / enthusiastic / emotional
   ['garrulous', 'loquacious', 'ardent', 'ebullient', 'fervent', 'rousing', 'zealous', 'poignant'],
   // Adjectives: short-lived / changeable / unpredictable / irregular
-  ['ephemeral', 'transient', 'arbitrary', 'capricious', 'erratic', 'fickle', 'mercurial', 'volatile', 'sporadic', 'abrupt'],
+  [
+    'ephemeral',
+    'transient',
+    'arbitrary',
+    'capricious',
+    'erratic',
+    'fickle',
+    'mercurial',
+    'volatile',
+    'sporadic',
+    'abrupt',
+  ],
   // Adjectives: steady / lasting / unavoidable / unyielding
-  ['invariable', 'perpetual', 'tenacious', 'resolute', 'resilient', 'obdurate', 'recalcitrant', 'inevitable', 'dogmatic', 'infallible'],
+  [
+    'invariable',
+    'perpetual',
+    'tenacious',
+    'resolute',
+    'resilient',
+    'obdurate',
+    'recalcitrant',
+    'inevitable',
+    'dogmatic',
+    'infallible',
+  ],
   // Adjectives: careful / strict / wise / thorough
-  ['austere', 'ascetic', 'fastidious', 'meticulous', 'measured', 'pedantic', 'prudent', 'rigorous', 'wary', 'skeptical', 'dubious'],
+  [
+    'austere',
+    'ascetic',
+    'fastidious',
+    'meticulous',
+    'measured',
+    'pedantic',
+    'prudent',
+    'rigorous',
+    'wary',
+    'skeptical',
+    'dubious',
+  ],
   // Adjectives: careless / shallow / simple / pointless / false
-  ['cursory', 'desultory', 'facile', 'haphazard', 'hasty', 'perfunctory', 'rudimentary', 'superficial', 'futile', 'fruitless', 'trivial', 'inconsequential', 'marginal', 'negligible', 'nominal', 'spurious', 'deceptive', 'contrived', 'ostensible', 'insipid', 'tedious', 'mundane'],
+  [
+    'cursory',
+    'desultory',
+    'facile',
+    'haphazard',
+    'hasty',
+    'perfunctory',
+    'rudimentary',
+    'superficial',
+    'futile',
+    'fruitless',
+    'trivial',
+    'inconsequential',
+    'marginal',
+    'negligible',
+    'nominal',
+    'spurious',
+    'deceptive',
+    'contrived',
+    'ostensible',
+    'insipid',
+    'tedious',
+    'mundane',
+  ],
   // Adjectives: common / traditional / uniform
-  ['commonplace', 'conventional', 'homogeneous', 'prevalent', 'pervasive', 'ubiquitous', 'predominant', 'prolific', 'copious'],
+  [
+    'commonplace',
+    'conventional',
+    'homogeneous',
+    'prevalent',
+    'pervasive',
+    'ubiquitous',
+    'predominant',
+    'prolific',
+    'copious',
+  ],
   // Adjectives: rare / new / unusual / independent
-  ['atypical', 'eccentric', 'idiosyncratic', 'innovative', 'novel', 'unprecedented', 'individualistic', 'autonomous'],
+  [
+    'atypical',
+    'eccentric',
+    'idiosyncratic',
+    'innovative',
+    'novel',
+    'unprecedented',
+    'individualistic',
+    'autonomous',
+  ],
   // Adjectives: important / strong / workable / best / skillful
-  ['crucial', 'pivotal', 'prominent', 'salient', 'conspicuous', 'integral', 'fundamental', 'profound', 'robust', 'feasible', 'viable', 'pragmatic', 'optimal', 'proficient', 'versatile', 'credible', 'plausible', 'empirical'],
+  [
+    'crucial',
+    'pivotal',
+    'prominent',
+    'salient',
+    'conspicuous',
+    'integral',
+    'fundamental',
+    'profound',
+    'robust',
+    'feasible',
+    'viable',
+    'pragmatic',
+    'optimal',
+    'proficient',
+    'versatile',
+    'credible',
+    'plausible',
+    'empirical',
+  ],
   // Adjectives: generous / kind / polite / friendly / modest
-  ['altruistic', 'benevolent', 'cordial', 'gregarious', 'magnanimous', 'munificent', 'amenable', 'impartial', 'unpretentious', 'innocuous'],
+  [
+    'altruistic',
+    'benevolent',
+    'cordial',
+    'gregarious',
+    'magnanimous',
+    'munificent',
+    'amenable',
+    'impartial',
+    'unpretentious',
+    'innocuous',
+  ],
   // Adjectives: stingy / greedy / wasteful / showy
   ['frugal', 'parsimonious', 'prodigal', 'ostentatious', 'lucrative', 'ornamental'],
   // Adjectives: harmful / hostile / rude / divisive / rebellious
-  ['antagonistic', 'contentious', 'cynical', 'detrimental', 'divisive', 'impertinent', 'insidious', 'misanthropic', 'pejorative', 'pernicious', 'subversive', 'obsequious'],
+  [
+    'antagonistic',
+    'contentious',
+    'cynical',
+    'detrimental',
+    'divisive',
+    'impertinent',
+    'insidious',
+    'misanthropic',
+    'pejorative',
+    'pernicious',
+    'subversive',
+    'obsequious',
+  ],
   // Adjectives: weak / uncertain / small / scant / lacking / disconnected
-  ['faint', 'imperceptible', 'inadequate', 'scant', 'tenuous', 'tentative', 'precarious', 'tangential', 'extraneous', 'peripheral', 'redundant', 'obsolete', 'defunct', 'stagnant', 'disparate', 'incongruous'],
+  [
+    'faint',
+    'imperceptible',
+    'inadequate',
+    'scant',
+    'tenuous',
+    'tentative',
+    'precarious',
+    'tangential',
+    'extraneous',
+    'peripheral',
+    'redundant',
+    'obsolete',
+    'defunct',
+    'stagnant',
+    'disparate',
+    'incongruous',
+  ],
   // Adjectives: upcoming / timely / lucky / linked / complex
-  ['imminent', 'impending', 'fortuitous', 'contingent', 'conducive', 'pertinent', 'analogous', 'inherent', 'intrinsic', 'intricate', 'multifaceted', 'multifarious', 'cumulative'],
+  [
+    'imminent',
+    'impending',
+    'fortuitous',
+    'contingent',
+    'conducive',
+    'pertinent',
+    'analogous',
+    'inherent',
+    'intrinsic',
+    'intricate',
+    'multifaceted',
+    'multifarious',
+    'cumulative',
+  ],
   // Adjectives: dull / tired / passive / unwilling / overly dreamy
-  ['apathetic', 'lethargic', 'complacent', 'pensive', 'reluctant', 'quixotic', 'notional', 'didactic', 'inadvertent', 'premeditated', 'immature', 'insurmountable', 'ineffable', 'veritable', 'susceptible'],
+  [
+    'apathetic',
+    'lethargic',
+    'complacent',
+    'pensive',
+    'reluctant',
+    'quixotic',
+    'notional',
+    'didactic',
+    'inadvertent',
+    'premeditated',
+    'immature',
+    'insurmountable',
+    'ineffable',
+    'veritable',
+    'susceptible',
+  ],
   // Cross-cluster adjective overlaps
   ['tacit', 'implicit'],
   ['skeptical', 'dubious', 'cynical', 'wary'],
   ['reluctant', 'reticent'],
   ['robust', 'resilient'],
-  ['trivial', 'inconsequential', 'extraneous', 'peripheral', 'tangential', 'marginal', 'negligible', 'nominal', 'scant', 'faint', 'imperceptible', 'tenuous'],
+  [
+    'trivial',
+    'inconsequential',
+    'extraneous',
+    'peripheral',
+    'tangential',
+    'marginal',
+    'negligible',
+    'nominal',
+    'scant',
+    'faint',
+    'imperceptible',
+    'tenuous',
+  ],
 
   // Nouns: scarcity vs abundance
   ['dearth', 'paucity'],
@@ -130,9 +416,29 @@ const SEMANTIC_CLUSTERS: string[][] = [
   // Nouns: people / roles / flattery
   ['delegate', 'proponent', 'proxy', 'iconoclast', 'sycophant'],
   // Nouns: speech / honesty / insight / restraint / feelings
-  ['acumen', 'candor', 'alacrity', 'affinity', 'empathy', 'ambivalence', 'deference', 'moderation', 'compliance', 'consensus'],
+  [
+    'acumen',
+    'candor',
+    'alacrity',
+    'affinity',
+    'empathy',
+    'ambivalence',
+    'deference',
+    'moderation',
+    'compliance',
+    'consensus',
+  ],
   // Nouns: summary / addition / part / trigger / wear / appearance / boredom / rain
-  ['synopsis', 'supplement', 'component', 'catalyst', 'attrition', 'verisimilitude', 'ennui', 'precipitation'],
+  [
+    'synopsis',
+    'supplement',
+    'component',
+    'catalyst',
+    'attrition',
+    'verisimilitude',
+    'ennui',
+    'precipitation',
+  ],
 ];
 
 const CLUSTER_LOOKUP: Map<string, Set<number>> = (() => {
@@ -148,11 +454,54 @@ const CLUSTER_LOOKUP: Map<string, Set<number>> = (() => {
 })();
 
 const STOPWORDS = new Set([
-  'to', 'the', 'a', 'an', 'of', 'in', 'or', 'and', 'not', 'no', 'with', 'without',
-  'by', 'for', 'on', 'at', 'from', 'as', 'be', 'is', 'are', 'that', 'which',
-  'very', 'too', 'more', 'most', 'make', 'made', 'being', 'having', 'someone',
-  'something', 'way', 'full', 'used', 'able', 'capable', 'tending', 'showing',
-  'expressing', 'lack', 'lacking', 'overly', 'extremely', 'done', 'only', 'than',
+  'to',
+  'the',
+  'a',
+  'an',
+  'of',
+  'in',
+  'or',
+  'and',
+  'not',
+  'no',
+  'with',
+  'without',
+  'by',
+  'for',
+  'on',
+  'at',
+  'from',
+  'as',
+  'be',
+  'is',
+  'are',
+  'that',
+  'which',
+  'very',
+  'too',
+  'more',
+  'most',
+  'make',
+  'made',
+  'being',
+  'having',
+  'someone',
+  'something',
+  'way',
+  'full',
+  'used',
+  'able',
+  'capable',
+  'tending',
+  'showing',
+  'expressing',
+  'lack',
+  'lacking',
+  'overly',
+  'extremely',
+  'done',
+  'only',
+  'than',
 ]);
 
 function extractContentStems(definition: string): string[] {
@@ -220,7 +569,7 @@ export function blankOutWord(sentence: string, word: string): { blanked: string;
  */
 export function splitSentenceForHighlight(
   sentence: string,
-  word: string
+  word: string,
 ): { parts: SentenceParts; matched: string } {
   const escaped = escapeRegExp(word);
   const exactRegex = new RegExp(`\\b(${escaped})\\b`, 'i');
@@ -265,7 +614,10 @@ export function splitSentenceForHighlight(
  * Underline/highlight the target word for Words in Context.
  * Always prioritizes exact whole-word matches before any safe morphological fallback.
  */
-export function highlightWord(sentence: string, word: string): { highlighted: string; matched: string } {
+export function highlightWord(
+  sentence: string,
+  word: string,
+): { highlighted: string; matched: string } {
   const { parts, matched } = splitSentenceForHighlight(sentence, word);
   if (!parts.highlighted) {
     return { highlighted: sentence, matched };
@@ -318,7 +670,7 @@ export interface DistractorOptions {
 export function getDistractorWords(
   targetWord: VocabWord,
   allWords: VocabWord[] = VOCAB_LIST,
-  options: DistractorOptions = {}
+  options: DistractorOptions = {},
 ): VocabWord[] {
   const random = options.random ?? Math.random;
   const samePosSafe = allWords.filter(
@@ -326,19 +678,19 @@ export function getDistractorWords(
       w.id !== targetWord.id &&
       w.pos === targetWord.pos &&
       w.definition.toLowerCase() !== targetWord.definition.toLowerCase() &&
-      !areSemanticallyTooClose(targetWord, w)
+      !areSemanticallyTooClose(targetWord, w),
   );
 
   const candidates: VocabWord[] = [];
   for (let distance = 0; distance < TIER_ORDER.length; distance++) {
     const group = shuffle(
       samePosSafe.filter((w) => tierDistance(w.tier, targetWord.tier) === distance),
-      random
+      random,
     );
     if (options.matchDefinitionLength) {
       candidates.push(
         ...group.filter((w) => hasSimilarDefinitionLength(w, targetWord)),
-        ...group.filter((w) => !hasSimilarDefinitionLength(w, targetWord))
+        ...group.filter((w) => !hasSimilarDefinitionLength(w, targetWord)),
       );
     } else {
       candidates.push(...group);
@@ -374,7 +726,7 @@ export function generateQuestion(
   targetWord: VocabWord,
   type: QuestionType,
   lastSentenceIdx?: number,
-  allWords: VocabWord[] = VOCAB_LIST
+  allWords: VocabWord[] = VOCAB_LIST,
 ): QuestionItem {
   // Rotate sentence to ensure variety
   const sIndex = getNextSentenceIndex(targetWord.sentences.length, lastSentenceIdx);
@@ -444,7 +796,9 @@ export function generateQuestion(
   const clueAnalysis = `Look closely at the surrounding context clues in the sentence: the logic calls specifically for the meaning "${targetWord.definition}" (${targetWord.pos}).`;
 
   const correctRationale = `Choice ${correctOption.id} is correct because "${targetWord.word.toLowerCase()}" (${targetWord.pos}) means ${targetWord.definition}, fitting both the grammar and precise meaning of the passage.${
-    targetWord.secondaryDefinition ? ` Note secondary meaning: ${targetWord.secondaryDefinition}.` : ''
+    targetWord.secondaryDefinition
+      ? ` Note secondary meaning: ${targetWord.secondaryDefinition}.`
+      : ''
   }`;
 
   return {

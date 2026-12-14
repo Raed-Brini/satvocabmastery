@@ -10,7 +10,10 @@ export const MAX_EMAIL_LENGTH = 254;
 export const MAX_PHOTO_URL_LENGTH = 500;
 export const MAX_PROGRESS_ENTRIES = 450;
 
-export function sanitizeDisplayName(rawName: string | null | undefined, email: string | null): string {
+export function sanitizeDisplayName(
+  rawName: string | null | undefined,
+  email: string | null,
+): string {
   const fallback = email ? email.split('@')[0] : 'SAT Scholar';
   const cleaned = (rawName || fallback).trim().replace(/\s+/g, ' ');
   return (cleaned || 'SAT Scholar').slice(0, MAX_DISPLAY_NAME_LENGTH);
@@ -49,12 +52,19 @@ export function sanitizeHistoryForCloud(history: TestSessionResult[] = []): Test
   if (!Array.isArray(history)) return [];
   return history
     .slice(0, 50)
-    .filter((item) => item && typeof item === 'object' && typeof item.id === 'string' && item.id.trim().length > 0)
+    .filter(
+      (item) =>
+        item &&
+        typeof item === 'object' &&
+        typeof item.id === 'string' &&
+        item.id.trim().length > 0,
+    )
     .map((item) => ({
       id: String(item.id).slice(0, 100),
-      timestamp: typeof item.timestamp === 'number' && Number.isFinite(item.timestamp)
-        ? Math.round(item.timestamp)
-        : Date.now(),
+      timestamp:
+        typeof item.timestamp === 'number' && Number.isFinite(item.timestamp)
+          ? Math.round(item.timestamp)
+          : Date.now(),
       mode: String(item.mode || 'adaptive').slice(0, 40),
       total: clampInt(item.total, 0, 500, 0),
       correct: clampInt(item.correct, 0, 500, 0),
@@ -68,7 +78,7 @@ export function sanitizeHistoryForCloud(history: TestSessionResult[] = []): Test
 }
 
 export function sanitizeProgressForCloud(
-  progress: Record<string, WordProgress>
+  progress: Record<string, WordProgress>,
 ): Record<string, WordProgress> {
   const sanitized: Record<string, WordProgress> = {};
   const entries = Object.entries(progress || {}).slice(0, MAX_PROGRESS_ENTRIES);

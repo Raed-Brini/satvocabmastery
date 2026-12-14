@@ -2,9 +2,7 @@ import type { FirebaseApp } from 'firebase/app';
 import type { Analytics } from 'firebase/analytics';
 import { hasAnalyticsConsent } from '../utils/consent.ts';
 
-export type StudyAnalyticsEvent =
-  | 'vocab_session_completed'
-  | 'sign_up_completed';
+export type StudyAnalyticsEvent = 'vocab_session_completed' | 'sign_up_completed';
 
 export type AnalyticsEventParams = Record<string, string | number | boolean>;
 
@@ -17,7 +15,7 @@ let analyticsInitPromise: Promise<Analytics | null> | null = null;
  */
 export async function getAnalyticsClient(
   app: FirebaseApp | null | undefined,
-  options?: { bypassConsentCheck?: boolean }
+  options?: { bypassConsentCheck?: boolean },
 ): Promise<Analytics | null> {
   if (typeof window === 'undefined' || !app || !app.options?.measurementId) {
     return null;
@@ -56,7 +54,7 @@ export async function getAnalyticsClient(
  */
 export async function setAnalyticsCollectionState(
   app: FirebaseApp | null | undefined,
-  consented: boolean
+  consented: boolean,
 ): Promise<void> {
   if (typeof window === 'undefined' || !app || !app.options?.measurementId) {
     return;
@@ -87,7 +85,7 @@ export async function setAnalyticsCollectionState(
  */
 export async function linkAnalyticsUser(
   app: FirebaseApp | null | undefined,
-  uid: string | null
+  uid: string | null,
 ): Promise<void> {
   try {
     const client = await getAnalyticsClient(app);
@@ -106,7 +104,7 @@ export async function linkAnalyticsUser(
 export async function trackStudyEvent(
   app: FirebaseApp | null | undefined,
   eventName: StudyAnalyticsEvent,
-  params?: AnalyticsEventParams
+  params?: AnalyticsEventParams,
 ): Promise<void> {
   try {
     const client = await getAnalyticsClient(app);

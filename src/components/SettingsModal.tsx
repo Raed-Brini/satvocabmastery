@@ -1,18 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import {
-  X,
-  RotateCcw,
-  Target,
-  Check,
-  Sliders,
-  AlertTriangle,
-  ArrowLeft,
-} from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { X, RotateCcw, Target, Check, Sliders, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { UserStats, WordProgress, createFreshUserStats } from '../utils/srsEngine.ts';
 import { resetAllData } from '../utils/storage.ts';
 
+const GOAL_OPTIONS = [10, 20, 30, 50] as const;
+const FEEDBACK_MS = 2200;
+
 interface SettingsModalProps {
-  isOpen: boolean;
   onClose: () => void;
   stats: UserStats;
   onUpdateStats: (stats: UserStats) => void;
@@ -24,7 +18,6 @@ interface SettingsModalProps {
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
-  isOpen,
   onClose,
   stats,
   onUpdateStats,
@@ -33,21 +26,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   analyticsConsented = false,
   onUpdateAnalyticsConsent,
 }) => {
+  // The modal is only mounted while open, so initial state is the "just opened" state.
   const [goal, setGoal] = useState<number>(stats.dailyGoal);
-  const [notification, setNotification] = useState<string | null>(null);
+  const [justSaved, setJustSaved] = useState(false);
+  const [justReset, setJustReset] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState<boolean>(false);
   const [isResetting, setIsResetting] = useState<boolean>(false);
 
-  useEffect(() => {
-    if (isOpen) {
-      setGoal(stats.dailyGoal);
-      setConfirmingReset(false);
-      setNotification(null);
-    }
-  }, [isOpen, stats.dailyGoal]);
+  const feedbackTimerRef = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(feedbackTimerRef.current), []);
+
+  /** Shows short-lived inline feedback without moving anything on screen. */
+  const flash = (setFlag: (value: boolean) => void) => {
+    window.clearTimeout(feedbackTimerRef.current);
+    setJustSaved(false);
+    setJustReset(false);
+    setFlag(true);
+    feedbackTimerRef.current = window.setTimeout(() => setFlag(false), FEEDBACK_MS);
+  };
 
   useEffect(() => {
-    if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (confirmingReset) {
@@ -59,19 +57,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, confirmingReset, onClose]);
+  }, [confirmingReset, onClose]);
 
-  if (!isOpen) return null;
-
-  const showNotice = (msg: string) => {
-    setNotification(msg);
-    setTimeout(() => setNotification(null), 3500);
-  };
+  const goalUnchanged = goal === stats.dailyGoal;
 
   const handleSaveGoal = () => {
-    const updated = { ...stats, dailyGoal: goal };
-    onUpdateStats(updated);
-    showNotice('Daily study goal updated!');
+    if (goalUnchanged) return;
+    onUpdateStats({ ...stats, dailyGoal: goal });
+    flash(setJustSaved);
   };
 
   const handleConfirmReset = async () => {
@@ -85,7 +78,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         onUpdateStats(createFreshUserStats(goal));
       }
       setConfirmingReset(false);
-      showNotice('All practice progress has been reset.');
+      flash(setJustReset);
     } finally {
       setIsResetting(false);
     }
@@ -93,7 +86,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-900/55 backdrop-blur-xs"
+      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-900/55 backdrop-blur-xs ui-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-modal-title"
@@ -107,7 +100,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           if (e.target === e.currentTarget) onClose();
         }}
       >
-        <div className="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 max-h-[92dvh] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain space-y-5 p-5 sm:p-6">
+        <div className="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 max-h-[92dvh] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain space-y-5 p-5 sm:p-6 ui-dialog">
           {/* Mobile Grab Handle */}
           <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto sm:hidden" />
 
@@ -117,7 +110,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-4.5 h-4.5 text-rose-600" />
-                  <h2 id="settings-modal-title" className="text-base sm:text-lg font-bold text-slate-900">
+                  <h2
+                    id="settings-modal-title"
+                    className="text-base sm:text-lg font-bold text-slate-900"
+                  >
                     Reset All Progress?
                   </h2>
                 </div>
@@ -171,7 +167,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <Sliders className="w-4 h-4 text-[#0B192C]" />
-                  <h2 id="settings-modal-title" className="text-base sm:text-lg font-bold text-slate-900">
+                  <h2
+                    id="settings-modal-title"
+                    className="text-base sm:text-lg font-bold text-slate-900"
+                  >
                     Study Preferences
                   </h2>
                 </div>
@@ -185,16 +184,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </button>
               </div>
 
-              {notification && (
-                <div
-                  role="status"
-                  className="p-3 bg-emerald-50 text-emerald-900 text-xs font-semibold rounded-xl border border-emerald-200 flex items-center gap-2"
-                >
-                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{notification}</span>
-                </div>
-              )}
-
               {/* Daily Goal Setting */}
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
@@ -204,11 +193,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </label>
                 </div>
                 <div className="grid grid-cols-4 gap-2">
-                  {[10, 20, 30, 50].map((val) => (
+                  {GOAL_OPTIONS.map((val) => (
                     <button
                       type="button"
                       key={val}
-                      onClick={() => setGoal(val)}
+                      aria-pressed={goal === val}
+                      onClick={() => {
+                        setGoal(val);
+                        setJustSaved(false);
+                      }}
                       className={`py-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
                         goal === val
                           ? 'border-[#0B192C] bg-[#0B192C] text-white'
@@ -222,10 +215,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="button"
                   onClick={handleSaveGoal}
-                  className="w-full py-2.5 bg-[#0B192C] hover:bg-[#132946] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+                  disabled={goalUnchanged && !justSaved}
+                  className={`w-full py-2.5 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors duration-200 flex items-center justify-center gap-1.5 ${
+                    justSaved
+                      ? 'bg-emerald-600 cursor-default'
+                      : 'bg-[#0B192C] hover:bg-[#132946] cursor-pointer disabled:bg-slate-300 disabled:shadow-none disabled:cursor-default'
+                  }`}
                 >
-                  Save Daily Target
+                  {justSaved ? (
+                    <>
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Saved: {stats.dailyGoal} questions a day</span>
+                    </>
+                  ) : goalUnchanged ? (
+                    <span>Current target: {stats.dailyGoal} questions a day</span>
+                  ) : (
+                    <span>Save Daily Target</span>
+                  )}
                 </button>
+                <span role="status" className="sr-only">
+                  {justSaved ? 'Daily question target saved.' : ''}
+                </span>
               </div>
 
               {/* Privacy & Optional Analytics Preference */}
@@ -241,14 +251,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      onUpdateAnalyticsConsent(!analyticsConsented);
-                      showNotice(
-                        !analyticsConsented
-                          ? 'Optional analytics enabled.'
-                          : 'Analytics disabled (essential storage only).'
-                      );
-                    }}
+                    aria-pressed={analyticsConsented}
+                    onClick={() => onUpdateAnalyticsConsent(!analyticsConsented)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${
                       analyticsConsented
                         ? 'border-[#0B192C] bg-[#0B192C] text-white'
@@ -262,8 +266,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               {/* Reset Progress Section */}
               <div className="pt-4 border-t border-slate-100 space-y-2">
-                <p className="text-xs text-slate-500">
-                  Need a fresh start? Resetting clears your test attempts and Leitner review intervals.
+                <p
+                  role="status"
+                  className={`text-xs transition-colors ${
+                    justReset ? 'text-emerald-700 font-semibold' : 'text-slate-500'
+                  }`}
+                >
+                  {justReset
+                    ? 'All practice progress has been reset.'
+                    : 'Need a fresh start? Resetting clears your test attempts and Leitner review intervals.'}
                 </p>
                 <button
                   type="button"

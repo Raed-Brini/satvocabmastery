@@ -30,7 +30,7 @@ function getLocalDateKey(timestamp: number): string {
 /** Bucket session history into the last 7 local calendar days (oldest first, today last). */
 export function buildWeeklyChartData(
   history: TestSessionResult[],
-  now: Date = new Date()
+  now: Date = new Date(),
 ): { dailyData: DailyChartDatum[]; summary: WeeklySummary } {
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
@@ -48,7 +48,11 @@ export function buildWeeklyChartData(
     days.push({
       dateKey,
       dayLabel: offset === 0 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' }),
-      fullDate: d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }),
+      fullDate: d.toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      }),
     });
     buckets.set(dateKey, { sessions: 0, totalQuestions: 0, correctAnswers: 0, retired: new Set() });
   }

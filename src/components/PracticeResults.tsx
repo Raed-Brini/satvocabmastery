@@ -38,10 +38,10 @@ export const PracticeResults: React.FC<PracticeResultsProps> = ({
           <h1 className="text-3xl font-extrabold text-slate-900 mt-1">SAT Practice Score Report</h1>
           <p className="text-slate-700 text-sm mt-1">
             {accuracy >= 80
-              ?'Outstanding accuracy! Your vocabulary recall is sharp and test-ready.'
+              ? 'Outstanding accuracy! Your vocabulary recall is sharp and test-ready.'
               : accuracy >= 60
-              ?'Solid progress! Review the items below to turn mistakes into long-term retention.'
-              :'Good effort! Missed words are now safely queued in your Saved Incorrect deck for targeted drills.'}
+                ? 'Solid progress! Review the items below to turn mistakes into long-term retention.'
+                : 'Good effort! Missed words are now safely queued in your Saved Incorrect deck for targeted drills.'}
           </p>
         </div>
 
@@ -52,11 +52,11 @@ export const PracticeResults: React.FC<PracticeResultsProps> = ({
             <span
               className={`text-3xl font-extrabold tabular-nums ${
                 accuracy >= 80
-                  ?'text-emerald-600'
+                  ? 'text-emerald-600'
                   : accuracy >= 60
-                  ?'text-amber-600'
-                  :'text-rose-600'
-}`}
+                    ? 'text-amber-600'
+                    : 'text-rose-600'
+              }`}
             >
               {accuracy}%
             </span>
@@ -121,7 +121,8 @@ export const PracticeResults: React.FC<PracticeResultsProps> = ({
                 ))}
               </div>
               <p className="text-2xs text-slate-700 mt-2">
-                *These words will be presented in subsequent practice rounds using alternative sentence contexts.
+                *These words will be presented in subsequent practice rounds using alternative
+                sentence contexts.
               </p>
             </div>
           ) : (

@@ -1,8 +1,11 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-serif: 'Newsreader', Georgia, Cambria, serif;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
 
   --color-brand-50: #f0f3fb;
   --color-brand-100: #dfe5f6;
@@ -19,13 +22,88 @@
 
 :root {
   color-scheme: light;
+  /* Keep the scrollbar gutter reserved so pages don't shift sideways
+     when switching between short and long views. */
+  scrollbar-gutter: stable;
+}
+
+/* Shared motion: short, soft, and switched off for reduced-motion users. */
+@keyframes ui-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ui-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ui-sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0.6;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@layer components {
+  /* Dimmed backdrop behind dialogs */
+  .ui-backdrop {
+    animation: ui-fade-in 180ms ease-out both;
+  }
+
+  /* Dialog card: slides up like a sheet on phones, rises softly on larger screens */
+  .ui-dialog {
+    animation: ui-sheet-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @media (min-width: 40rem) {
+    .ui-dialog {
+      animation-name: ui-rise-in;
+    }
+  }
+
+  /* Page content when switching tabs, and inline messages that appear */
+  .ui-fade-in {
+    animation: ui-fade-in 200ms ease-out both;
+  }
+
+  /* Container whose height is animated by <AnimatedHeight> */
+  .ui-auto-height {
+    transition: height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
 }
 
 /* Custom delicate styling */
 @layer utilities {
   .font-sat-passage {
     font-family: var(--font-serif);
-    font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+    font-feature-settings:
+      'kern' 1,
+      'liga' 1,
+      'calt' 1;
   }
 
   .cv-auto {

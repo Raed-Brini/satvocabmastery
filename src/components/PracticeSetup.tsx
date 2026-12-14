@@ -37,8 +37,9 @@ export const PracticeSetup: React.FC<PracticeSetupProps> = ({
             Configure Your Practice Session
           </h1>
           <p className="text-slate-700 text-sm mt-1">
-            Choose your question format and syllabus tier. Practice questions dynamically cycle through authentic
-            academic passages across sciences, history, literature, and social sciences.
+            Choose your question format and syllabus tier. Practice questions dynamically cycle
+            through authentic academic passages across sciences, history, literature, and social
+            sciences.
           </p>
         </div>
 
@@ -53,12 +54,12 @@ export const PracticeSetup: React.FC<PracticeSetupProps> = ({
               onClick={() => {
                 setMode('quick-quiz');
                 setTimedMode(true);
-}}
+              }}
               className={`p-4 rounded-xl border-2 transition-all cursor-pointer ${
-                mode ==='quick-quiz'
-                  ?'border-brand-700 bg-brand-50/80 shadow-xs'
-                  :'border-slate-200 bg-white hover:border-slate-300'
-}`}
+                mode === 'quick-quiz'
+                  ? 'border-brand-700 bg-brand-50/80 shadow-xs'
+                  : 'border-slate-200 bg-white hover:border-slate-300'
+              }`}
             >
               <div className="flex items-center justify-between">
                 <span className="font-bold text-slate-900 text-sm">2-Minute Daily Quiz</span>
@@ -75,10 +76,10 @@ export const PracticeSetup: React.FC<PracticeSetupProps> = ({
             <div
               onClick={() => setMode('adaptive')}
               className={`p-4 rounded-xl border-2 transition-all cursor-pointer ${
-                mode ==='adaptive'
-                  ?'border-brand-700 bg-brand-50/80 shadow-xs'
-                  :'border-slate-200 bg-white hover:border-slate-300'
-}`}
+                mode === 'adaptive'
+                  ? 'border-brand-700 bg-brand-50/80 shadow-xs'
+                  : 'border-slate-200 bg-white hover:border-slate-300'
+              }`}
             >
               <div className="flex items-center justify-between">
                 <span className="font-bold text-slate-900 text-sm">Adaptive Smart Queue</span>
@@ -95,10 +96,10 @@ export const PracticeSetup: React.FC<PracticeSetupProps> = ({
             <div
               onClick={() => setMode('mixed')}
               className={`p-4 rounded-xl border-2 transition-all cursor-pointer ${
-                mode ==='mixed'
-                  ?'border-brand-700 bg-brand-50/80 shadow-xs'
-                  :'border-slate-200 bg-white hover:border-slate-300'
-}`}
+                mode === 'mixed'
+                  ? 'border-brand-700 bg-brand-50/80 shadow-xs'
+                  : 'border-slate-200 bg-white hover:border-slate-300'
+              }`}
             >
               <div className="flex items-center justify-between">
                 <span className="font-bold text-slate-900 text-sm">Mixed SAT Format</span>
@@ -107,7 +108,8 @@ export const PracticeSetup: React.FC<PracticeSetupProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-700 mt-1">
-                Alternates between fill-in-the-blank and words-in-context, matching the Digital SAT Reading &amp; Writing format.
+                Alternates between fill-in-the-blank and words-in-context, matching the Digital SAT
+                Reading &amp; Writing format.
               </p>
             </div>
 
@@ -115,12 +117,14 @@ export const PracticeSetup: React.FC<PracticeSetupProps> = ({
             <div
               onClick={() => setMode('completion')}
               className={`p-4 rounded-xl border-2 transition-all cursor-pointer ${
-                mode ==='completion'
-                  ?'border-brand-700 bg-brand-50/80 shadow-xs'
-                  :'border-slate-200 bg-white hover:border-slate-300'
-}`}
+                mode === 'completion'
+                  ? 'border-brand-700 bg-brand-50/80 shadow-xs'
+                  : 'border-slate-200 bg-white hover:border-slate-300'
+              }`}
             >
-              <span className="font-bold text-slate-900 text-sm">Sentence Completion (Fill-in)</span>
+              <span className="font-bold text-slate-900 text-sm">
+                Sentence Completion (Fill-in)
+              </span>
               <p className="text-xs text-slate-700 mt-1">
                 Passage with a blank. Choose the most precise and logical word from 4 choices.
               </p>
@@ -130,14 +134,15 @@ export const PracticeSetup: React.FC<PracticeSetupProps> = ({
             <div
               onClick={() => setMode('context')}
               className={`p-4 rounded-xl border-2 transition-all cursor-pointer ${
-                mode ==='context'
-                  ?'border-brand-700 bg-brand-50/80 shadow-xs'
-                  :'border-slate-200 bg-white hover:border-slate-300'
-}`}
+                mode === 'context'
+                  ? 'border-brand-700 bg-brand-50/80 shadow-xs'
+                  : 'border-slate-200 bg-white hover:border-slate-300'
+              }`}
             >
               <span className="font-bold text-slate-900 text-sm">Words in Context</span>
               <p className="text-xs text-slate-700 mt-1">
-                Underlined word in passage. Verify comprehension by choosing what it most nearly means.
+                Underlined word in passage. Verify comprehension by choosing what it most nearly
+                means.
               </p>
             </div>
           </div>
@@ -150,25 +155,25 @@ export const PracticeSetup: React.FC<PracticeSetupProps> = ({
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
-              { id:'all', title:'All Tiers', desc:'386 Words'},
-              { id:'high', title:'High Frequency', desc:'143 Words'},
-              { id:'medium', title:'Medium Frequency', desc:'181 Words'},
-              { id:'hard', title:'Hard / Rare', desc:'62 Words'},
+              { id: 'all', title: 'All Tiers', desc: '386 Words' },
+              { id: 'high', title: 'High Frequency', desc: '143 Words' },
+              { id: 'medium', title: 'Medium Frequency', desc: '181 Words' },
+              { id: 'hard', title: 'Hard / Rare', desc: '62 Words' },
             ].map((tier) => (
               <button
                 key={tier.id}
                 onClick={() => setTierFilter(tier.id as TierFilter)}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                   tierFilter === tier.id
-                    ?'border-slate-900 bg-slate-900 text-white'
-                    :'border-slate-200 bg-white hover:bg-slate-50 text-slate-800'
-}`}
+                    ? 'border-slate-900 bg-slate-900 text-white'
+                    : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800'
+                }`}
               >
                 <span className="text-xs font-bold block">{tier.title}</span>
                 <span
                   className={`text-2xs block ${
-                    tierFilter === tier.id ?'text-slate-300' :'text-slate-600'
-}`}
+                    tierFilter === tier.id ? 'text-slate-300' : 'text-slate-600'
+                  }`}
                 >
                   {tier.desc}
                 </span>
@@ -190,9 +195,9 @@ export const PracticeSetup: React.FC<PracticeSetupProps> = ({
                   onClick={() => setQuestionCount(num)}
                   className={`flex-1 py-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
                     questionCount === num
-                      ?'border-brand-700 bg-brand-700 text-white'
-                      :'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-}`}
+                      ? 'border-brand-700 bg-brand-700 text-white'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
                 >
                   {num} Qs
                 </button>
@@ -209,9 +214,9 @@ export const PracticeSetup: React.FC<PracticeSetupProps> = ({
                 onClick={() => setTimedMode(false)}
                 className={`flex-1 py-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
                   !timedMode
-                    ?'border-slate-900 bg-slate-900 text-white'
-                    :'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-}`}
+                    ? 'border-slate-900 bg-slate-900 text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
               >
                 Untimed
               </button>
@@ -219,9 +224,9 @@ export const PracticeSetup: React.FC<PracticeSetupProps> = ({
                 onClick={() => setTimedMode(true)}
                 className={`flex-1 py-2 rounded-lg text-xs font-bold border transition-colors flex items-center justify-center gap-1 cursor-pointer ${
                   timedMode
-                    ?'border-slate-900 bg-slate-900 text-white'
-                    :'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-}`}
+                    ? 'border-slate-900 bg-slate-900 text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
               >
                 <Clock className="w-3.5 h-3.5" />
                 <span>60s / Q</span>

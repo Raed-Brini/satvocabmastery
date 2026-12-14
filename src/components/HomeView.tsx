@@ -20,7 +20,7 @@ interface HomeViewProps {
   progressMap: Record<string, WordProgress>;
   onStartMode: (
     mode: 'adaptive' | 'completion' | 'context' | 'mixed' | 'incorrect' | 'quick-quiz',
-    tier?: PracticeTier
+    tier?: PracticeTier,
   ) => void;
   onNavigateToTab: (tab: 'dashboard' | 'practice' | 'incorrect' | 'directory') => void;
 }
@@ -34,13 +34,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const metrics = calculateDashboardMetrics(allWords, progressMap);
 
   const highPct = Math.round(
-    (metrics.tierMetrics.high.mastered / metrics.tierMetrics.high.total) * 100
+    (metrics.tierMetrics.high.mastered / metrics.tierMetrics.high.total) * 100,
   );
   const mediumPct = Math.round(
-    (metrics.tierMetrics.medium.mastered / metrics.tierMetrics.medium.total) * 100
+    (metrics.tierMetrics.medium.mastered / metrics.tierMetrics.medium.total) * 100,
   );
   const hardPct = Math.round(
-    (metrics.tierMetrics.hard.mastered / metrics.tierMetrics.hard.total) * 100
+    (metrics.tierMetrics.hard.mastered / metrics.tierMetrics.hard.total) * 100,
   );
 
   return (
@@ -97,7 +97,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="pt-4">
             <div className="max-w-xl mx-auto bg-white border border-slate-200/90 rounded-xl px-5 py-3 shadow-2xs">
               <p className="font-sat-passage italic text-sm text-slate-600">
-                “Precision in reading comes from encountering vocabulary in authentic reasoning, not isolated memorization.”
+                “Precision in reading comes from encountering vocabulary in authentic reasoning, not
+                isolated memorization.”
               </p>
             </div>
           </div>
@@ -111,7 +112,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
             Choose Your Syllabus Tier
           </h2>
           <p className="text-xs sm:text-sm text-slate-500">
-            Focus your session on foundational high-frequency words, analytical vocabulary, or rare upper-band terms.
+            Focus your session on foundational high-frequency words, analytical vocabulary, or rare
+            upper-band terms.
           </p>
         </div>
 
@@ -123,26 +125,39 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="w-9 h-9 rounded-lg bg-brand-50 border border-brand-200/70 flex items-center justify-center text-brand-700 shrink-0">
                   <BookOpen className="w-4.5 h-4.5" aria-hidden="true" />
                 </div>
-                <span className="font-semibold text-brand-700 tabular-nums whitespace-nowrap">143 words · Tier I</span>
+                <span className="font-semibold text-brand-700 tabular-nums whitespace-nowrap">
+                  143 words · Tier I
+                </span>
               </div>
 
               <div>
-                <h3 className="text-xl font-bold text-[#0B192C] tracking-tight">
-                  High Frequency
-                </h3>
+                <h3 className="text-xl font-bold text-[#0B192C] tracking-tight">High Frequency</h3>
                 <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
-                  Core academic terms that appear repeatedly across SAT Reading &amp; Writing passages.
+                  Core academic terms that appear repeatedly across SAT Reading &amp; Writing
+                  passages.
                 </p>
               </div>
 
               <ul className="space-y-2 text-xs text-slate-600">
                 <li className="flex items-start gap-2">
-                  <Check className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5" aria-hidden="true" />
+                  <Check
+                    className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
                   <span>Essential verbs, modifiers, and transition logic</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <Check className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>Mastered: <strong className="tabular-nums text-slate-900">{metrics.tierMetrics.high.mastered} / 143</strong> ({highPct}%)</span>
+                  <Check
+                    className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Mastered:{' '}
+                    <strong className="tabular-nums text-slate-900">
+                      {metrics.tierMetrics.high.mastered} / 143
+                    </strong>{' '}
+                    ({highPct}%)
+                  </span>
                 </li>
               </ul>
             </div>
@@ -160,7 +175,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 className="w-full py-2.5 px-3 lg:px-3.5 rounded-xl bg-brand-50 hover:bg-[#0B192C] text-brand-800 hover:text-white border border-brand-200/70 hover:border-[#0B192C] text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer group"
               >
                 <span className="truncate">Start Tier I Drill</span>
-                <ArrowRight className="w-4 h-4 shrink-0 text-brand-600 group-hover:text-amber-300 transition-colors" aria-hidden="true" />
+                <ArrowRight
+                  className="w-4 h-4 shrink-0 text-brand-600 group-hover:text-amber-300 transition-colors"
+                  aria-hidden="true"
+                />
               </button>
             </div>
           </div>
@@ -172,7 +190,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="w-9 h-9 rounded-lg bg-brand-50 border border-brand-200/70 flex items-center justify-center text-brand-700 shrink-0">
                   <Layers className="w-4.5 h-4.5" aria-hidden="true" />
                 </div>
-                <span className="font-semibold text-brand-700 tabular-nums whitespace-nowrap">181 words · Tier II</span>
+                <span className="font-semibold text-brand-700 tabular-nums whitespace-nowrap">
+                  181 words · Tier II
+                </span>
               </div>
 
               <div>
@@ -180,18 +200,31 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   Medium Frequency
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
-                  Nuanced rhetorical, scientific, and literary vocabulary used in Module 2 argument analysis.
+                  Nuanced rhetorical, scientific, and literary vocabulary used in Module 2 argument
+                  analysis.
                 </p>
               </div>
 
               <ul className="space-y-2 text-xs text-slate-600">
                 <li className="flex items-start gap-2">
-                  <Check className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5" aria-hidden="true" />
+                  <Check
+                    className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
                   <span>Secondary meanings &amp; subtle tone distinctions</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <Check className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>Mastered: <strong className="tabular-nums text-slate-900">{metrics.tierMetrics.medium.mastered} / 181</strong> ({mediumPct}%)</span>
+                  <Check
+                    className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Mastered:{' '}
+                    <strong className="tabular-nums text-slate-900">
+                      {metrics.tierMetrics.medium.mastered} / 181
+                    </strong>{' '}
+                    ({mediumPct}%)
+                  </span>
                 </li>
               </ul>
             </div>
@@ -209,7 +242,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 className="w-full py-2.5 px-3 lg:px-3.5 rounded-xl bg-brand-50 hover:bg-[#0B192C] text-brand-800 hover:text-white border border-brand-200/70 hover:border-[#0B192C] text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer group"
               >
                 <span className="truncate">Start Tier II Drill</span>
-                <ArrowRight className="w-4 h-4 shrink-0 text-brand-600 group-hover:text-amber-300 transition-colors" aria-hidden="true" />
+                <ArrowRight
+                  className="w-4 h-4 shrink-0 text-brand-600 group-hover:text-amber-300 transition-colors"
+                  aria-hidden="true"
+                />
               </button>
             </div>
           </div>
@@ -221,7 +257,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="w-9 h-9 rounded-lg bg-brand-50 border border-brand-200/70 flex items-center justify-center text-brand-700 shrink-0">
                   <GraduationCap className="w-4.5 h-4.5" aria-hidden="true" />
                 </div>
-                <span className="font-semibold text-brand-700 tabular-nums whitespace-nowrap">62 words · Tier III</span>
+                <span className="font-semibold text-brand-700 tabular-nums whitespace-nowrap">
+                  62 words · Tier III
+                </span>
               </div>
 
               <div>
@@ -229,18 +267,31 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   Hard &amp; Rare Tier
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
-                  High-ceiling vocabulary calibrated for 750–800 Verbal scoring bands and dense critical prose.
+                  High-ceiling vocabulary calibrated for 750–800 Verbal scoring bands and dense
+                  critical prose.
                 </p>
               </div>
 
               <ul className="space-y-2 text-xs text-slate-600">
                 <li className="flex items-start gap-2">
-                  <Check className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5" aria-hidden="true" />
+                  <Check
+                    className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
                   <span>Upper-band distractors &amp; precise register matching</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <Check className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>Mastered: <strong className="tabular-nums text-slate-900">{metrics.tierMetrics.hard.mastered} / 62</strong> ({hardPct}%)</span>
+                  <Check
+                    className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Mastered:{' '}
+                    <strong className="tabular-nums text-slate-900">
+                      {metrics.tierMetrics.hard.mastered} / 62
+                    </strong>{' '}
+                    ({hardPct}%)
+                  </span>
                 </li>
               </ul>
             </div>
@@ -258,7 +309,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 className="w-full py-2.5 px-3 lg:px-3.5 rounded-xl bg-brand-50 hover:bg-[#0B192C] text-brand-800 hover:text-white border border-brand-200/70 hover:border-[#0B192C] text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer group"
               >
                 <span className="truncate">Start Tier III Drill</span>
-                <ArrowRight className="w-4 h-4 shrink-0 text-brand-600 group-hover:text-amber-300 transition-colors" aria-hidden="true" />
+                <ArrowRight
+                  className="w-4 h-4 shrink-0 text-brand-600 group-hover:text-amber-300 transition-colors"
+                  aria-hidden="true"
+                />
               </button>
             </div>
           </div>
@@ -272,7 +326,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
             Focused Practice Formats
           </h2>
           <p className="text-xs sm:text-sm text-slate-500">
-            Train with the exact question structures used on the Digital SAT Reading &amp; Writing exam.
+            Train with the exact question structures used on the Digital SAT Reading &amp; Writing
+            exam.
           </p>
         </div>
 
@@ -287,16 +342,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div className="w-9 h-9 rounded-lg bg-slate-100 text-[#0B192C] flex items-center justify-center mb-4">
                 <PenLine className="w-4 h-4" aria-hidden="true" />
               </div>
-              <h3 className="font-bold text-sm sm:text-base text-[#0B192C]">
-                Sentence Completion
-              </h3>
+              <h3 className="font-bold text-sm sm:text-base text-[#0B192C]">Sentence Completion</h3>
               <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                Identify the most precise word from four distinct academic options using structural clues.
+                Identify the most precise word from four distinct academic options using structural
+                clues.
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#0B192C]">
               <span>Start Drill</span>
-              <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+              <ChevronRight
+                className="w-4 h-4 group-hover:translate-x-0.5 transition-transform"
+                aria-hidden="true"
+              />
             </div>
           </button>
 
@@ -310,16 +367,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div className="w-9 h-9 rounded-lg bg-slate-100 text-[#0B192C] flex items-center justify-center mb-4">
                 <BookOpen className="w-4 h-4" aria-hidden="true" />
               </div>
-              <h3 className="font-bold text-sm sm:text-base text-[#0B192C]">
-                Words in Context
-              </h3>
+              <h3 className="font-bold text-sm sm:text-base text-[#0B192C]">Words in Context</h3>
               <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                Evaluate an underlined term inside natural academic prose and choose its closest sense.
+                Evaluate an underlined term inside natural academic prose and choose its closest
+                sense.
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#0B192C]">
               <span>Start Drill</span>
-              <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+              <ChevronRight
+                className="w-4 h-4 group-hover:translate-x-0.5 transition-transform"
+                aria-hidden="true"
+              />
             </div>
           </button>
 
@@ -333,16 +392,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div className="w-9 h-9 rounded-lg bg-slate-100 text-[#0B192C] flex items-center justify-center mb-4">
                 <Layers className="w-4 h-4" aria-hidden="true" />
               </div>
-              <h3 className="font-bold text-sm sm:text-base text-[#0B192C]">
-                Mixed Simulation
-              </h3>
+              <h3 className="font-bold text-sm sm:text-base text-[#0B192C]">Mixed Simulation</h3>
               <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                Alternate evenly between fill-in-the-blank logic and underlined reading comprehension.
+                Alternate evenly between fill-in-the-blank logic and underlined reading
+                comprehension.
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#0B192C]">
               <span>Start Drill</span>
-              <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+              <ChevronRight
+                className="w-4 h-4 group-hover:translate-x-0.5 transition-transform"
+                aria-hidden="true"
+              />
             </div>
           </button>
 
@@ -363,16 +424,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   </span>
                 )}
               </div>
-              <h3 className="font-bold text-sm sm:text-base text-[#0B192C]">
-                Saved Errors Deck
-              </h3>
+              <h3 className="font-bold text-sm sm:text-base text-[#0B192C]">Saved Errors Deck</h3>
               <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
                 Focused remediation on previously missed terms using fresh sentence contexts.
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#0B192C]">
               <span>Review Errors ({metrics.incorrectSavedCount})</span>
-              <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+              <ChevronRight
+                className="w-4 h-4 group-hover:translate-x-0.5 transition-transform"
+                aria-hidden="true"
+              />
             </div>
           </button>
         </div>
