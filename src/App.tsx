@@ -197,6 +197,8 @@ function AppContent() {
     saveCloudProgress,
     loadCloudProgress,
     registerResyncBeforeSignOut,
+    pendingGoogleAgeCheck,
+    authRedirectError,
   } = useAuth();
 
   const latestProgressRef = useRef<Record<string, WordProgress>>(progressMap);
@@ -211,6 +213,13 @@ function AppContent() {
   useEffect(() => {
     void syncAnalyticsConsent(privacyConsent?.analytics === true);
   }, [privacyConsent]);
+
+  // A Google sign-in that came back from a redirect may still need the 13+ step or show an error
+  useEffect(() => {
+    if (pendingGoogleAgeCheck || authRedirectError) {
+      setIsAuthOpen(true);
+    }
+  }, [pendingGoogleAgeCheck, authRedirectError]);
 
   const handleUpdateAnalyticsConsent = (consented: boolean) => {
     const next = savePrivacyConsent(consented);

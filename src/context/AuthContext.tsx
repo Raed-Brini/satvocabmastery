@@ -6,6 +6,15 @@ import { WordProgress, UserStats } from '../utils/srsEngine.ts';
 import { TestSessionResult, resetAllData } from '../utils/storage.ts';
 import { validateSignUpPassword } from '../utils/passwordValidation.ts';
 import { canWriteToCloud, executeSafeSignOut, SafeSignOutResult } from '../utils/cloudSyncGuard.ts';
+import { getAuthErrorMessage } from '../utils/authErrors.ts';
+import {
+  GOOGLE_AGE_CONSENT_KEY,
+  hasGoogleProvider,
+  hasPasswordProvider,
+  isGoogleSignInCancelled,
+  profileHasAgeConfirmation,
+  shouldFallBackToRedirect,
+} from '../utils/googleAuth.ts';
 import {
   MAX_DISPLAY_NAME_LENGTH,
   MAX_EMAIL_LENGTH,
@@ -56,6 +65,19 @@ interface AuthContextType {
   hasUnsavedCloudChanges: boolean;
   signInWithEmail: (email: string, pass: string) => Promise<void>;
   signUpWithEmail: (email: string, pass: string, name?: string) => Promise<void>;
+  /**
+   * Opens Google's account picker (popup, or a full-page redirect where popups can't open).
+   * Pass ageConfirmed when the student already ticked the 13+ box; otherwise new Google
+   * accounts are asked once before anything is saved.
+   */
+  signInWithGoogle: (ageConfirmed: boolean) => Promise<'signed-in' | 'cancelled' | 'redirecting'>;
+  /** A Google account is signed in but still has to confirm 13+ before it is used. */
+  pendingGoogleAgeCheck: boolean;
+  confirmGoogleAge: () => Promise<void>;
+  cancelGoogleAgeCheck: () => Promise<void>;
+  /** Friendly error from a Google redirect sign-in that failed after the page reloaded. */
+  authRedirectError: string | null;
+  clearAuthRedirectError: () => void;
   sendPasswordReset: (email: string) => Promise<void>;
   signOutUser: (options?: { forceDiscard?: boolean }) => Promise<SafeSignOutResult>;
   deleteAccountAndData: (currentPassword?: string) => Promise<void>;
@@ -90,6 +112,47 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const resyncHookRef = useRef<(() => Promise<boolean>) | null>(null);
   const syncUserQueueRef = useRef<Promise<void>>(Promise.resolve());
   const metricsIncrementedUidsRef = useRef<Set<string>>(new Set());
+  // 13+ confirmation given before a Google sign-in (sign-up checkbox ticked), used once
+  const googleAgeConsentRef = useRef<string | null>(null);
+  const [pendingGoogleUser, setPendingGoogleUser] = useState<{
+    user: User;
+    isNewAccount: boolean;
+  } | null>(null);
+  const [authRedirectError, setAuthRedirectError] = useState<string | null>(null);
+
+  const takeGoogleAgeConsent = (): string | undefined => {
+    let consent = googleAgeConsentRef.current;
+    googleAgeConsentRef.current = null;
+    try {
+      const stored = sessionStorage.getItem(GOOGLE_AGE_CONSENT_KEY);
+      sessionStorage.removeItem(GOOGLE_AGE_CONSENT_KEY);
+      consent = consent || stored;
+    } catch {
+      // sessionStorage unavailable (private mode); the popup path still works via the ref
+    }
+    return consent || undefined;
+  };
+
+  /**
+   * Google accounts skip the sign-up form, so the 13+ confirmation has to be asked separately.
+   * Returns null when no check is needed, or whether the profile is brand new.
+   */
+  const checkGoogleAgeGate = async (
+    sdk: FirebaseSdkBundle,
+    firebaseUser: User,
+  ): Promise<{ isNewAccount: boolean } | null> => {
+    const providers = firebaseUser.providerData.map((p) => p.providerId);
+    if (!hasGoogleProvider(providers)) return null;
+    try {
+      const { doc, getDoc } = sdk.firestoreMod;
+      const snapshot = await getDoc(doc(sdk.db, 'users', firebaseUser.uid));
+      if (snapshot.exists() && profileHasAgeConfirmation(snapshot.data())) return null;
+      return { isNewAccount: !snapshot.exists() };
+    } catch {
+      // Could not read the profile: ask anyway, but never treat the account as new (no delete)
+      return { isNewAccount: false };
+    }
+  };
 
   const ensureSdk = async (): Promise<FirebaseSdkBundle | null> => {
     if (sdkRef.current) return sdkRef.current;
@@ -219,6 +282,17 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         return;
       }
 
+      // Finish a Google redirect sign-in (the auth state listener picks up the user itself)
+      sdk.authMod.getRedirectResult(sdk.auth).catch((err: unknown) => {
+        if (cancelled || isGoogleSignInCancelled(err)) return;
+        try {
+          sessionStorage.removeItem(GOOGLE_AGE_CONSENT_KEY);
+        } catch {
+          // ignore
+        }
+        setAuthRedirectError(getAuthErrorMessage(err));
+      });
+
       unsubscribe = sdk.authMod.onAuthStateChanged(sdk.auth, async (currentUser) => {
         if (cancelled) return;
         const nextUid = currentUser?.uid ?? null;
@@ -231,11 +305,30 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           setCloudSyncStatus(nextUid ? 'loading' : 'idle');
         }
 
-        void linkAnalyticsUser(sdk.app, nextUid);
-        setUser(currentUser);
         if (currentUser) {
-          await syncUserDoc(sdk, currentUser);
+          const consentAt = hasGoogleProvider(currentUser.providerData.map((p) => p.providerId))
+            ? takeGoogleAgeConsent()
+            : undefined;
+          const gate = consentAt ? null : await checkGoogleAgeGate(sdk, currentUser);
+          if (cancelled) return;
+          if (gate) {
+            // Hold the account back (no profile, no progress upload) until 13+ is confirmed
+            prevAuthUidRef.current = null;
+            setCloudSyncStatus('idle');
+            setUser(null);
+            setProfile(null);
+            setPendingGoogleUser({ user: currentUser, isNewAccount: gate.isNewAccount });
+            setLoading(false);
+            return;
+          }
+          setPendingGoogleUser(null);
+          void linkAnalyticsUser(sdk.app, nextUid);
+          setUser(currentUser);
+          await syncUserDoc(sdk, currentUser, undefined, consentAt);
         } else {
+          void linkAnalyticsUser(sdk.app, null);
+          setUser(null);
+          setPendingGoogleUser(null);
           setProfile(null);
         }
         if (!cancelled) {
@@ -285,6 +378,90 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
       await syncUserDoc(sdk, result.user, trimmedName, new Date().toISOString());
       void trackStudyEvent(sdk.app, 'sign_up_completed');
+    }
+  };
+
+  const signInWithGoogle = async (
+    ageConfirmed: boolean,
+  ): Promise<'signed-in' | 'cancelled' | 'redirecting'> => {
+    const sdk = await ensureSdk();
+    if (!sdk || !isFirebaseConfigured) {
+      throw new Error('Cloud sync is currently unavailable in this environment.');
+    }
+    const { authMod, auth } = sdk;
+    const provider = new authMod.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+
+    const consentAt = ageConfirmed ? new Date().toISOString() : null;
+    googleAgeConsentRef.current = consentAt;
+    setAuthRedirectError(null);
+
+    try {
+      const result = await authMod.signInWithPopup(auth, provider);
+      if (authMod.getAdditionalUserInfo(result)?.isNewUser) {
+        void trackStudyEvent(sdk.app, 'sign_up_completed');
+      }
+      return 'signed-in';
+    } catch (err) {
+      if (isGoogleSignInCancelled(err)) {
+        googleAgeConsentRef.current = null;
+        return 'cancelled';
+      }
+      if (shouldFallBackToRedirect(err)) {
+        try {
+          if (consentAt) sessionStorage.setItem(GOOGLE_AGE_CONSENT_KEY, consentAt);
+        } catch {
+          // Without sessionStorage the student is simply asked 13+ again after the redirect
+        }
+        await authMod.signInWithRedirect(auth, provider);
+        return 'redirecting';
+      }
+      googleAgeConsentRef.current = null;
+      throw err;
+    }
+  };
+
+  const confirmGoogleAge = async () => {
+    const sdk = await ensureSdk();
+    const pending = pendingGoogleUser;
+    if (!sdk || !pending) return;
+    if (sdk.auth.currentUser?.uid !== pending.user.uid) {
+      setPendingGoogleUser(null);
+      throw new Error('Your Google sign-in expired. Please try again.');
+    }
+    const currentUser = sdk.auth.currentUser;
+    setPendingGoogleUser(null);
+    prevAuthUidRef.current = currentUser.uid;
+    cloudLoadedUidRef.current = null;
+    pendingPayloadRef.current = null;
+    lastSerializedPayloadRef.current = '';
+    setHasUnsavedCloudChanges(false);
+    setCloudSyncStatus('loading');
+    void linkAnalyticsUser(sdk.app, currentUser.uid);
+    setUser(currentUser);
+    await syncUserDoc(sdk, currentUser, undefined, new Date().toISOString());
+  };
+
+  /** Student declined (or closed) the 13+ step: sign out, and remove a brand-new empty account. */
+  const cancelGoogleAgeCheck = async () => {
+    const sdk = await ensureSdk();
+    const pending = pendingGoogleUser;
+    setPendingGoogleUser(null);
+    if (!sdk) return;
+    const currentUser = sdk.auth.currentUser;
+    if (pending?.isNewAccount && currentUser && currentUser.uid === pending.user.uid) {
+      try {
+        // Nothing was saved to Firestore for this account, so only the sign-in itself is removed
+        await sdk.authMod.deleteUser(currentUser);
+        return;
+      } catch {
+        // Fall through to a plain sign-out
+      }
+    }
+    try {
+      await sdk.authMod.signOut(sdk.auth);
+    } catch {
+      // ignore
     }
   };
 
@@ -542,10 +719,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       pendingWriteTimerRef.current = null;
     }
 
-    // Re-authenticate BEFORE deleting any Firestore records if password is supplied
+    // Re-authenticate BEFORE deleting any Firestore records: password if supplied,
+    // otherwise Google for accounts that have no password
+    const providerIds = currentUser.providerData.map((p) => p.providerId);
     if (currentPassword && currentUser.email) {
       const credential = authMod.EmailAuthProvider.credential(currentUser.email, currentPassword);
       await authMod.reauthenticateWithCredential(currentUser, credential);
+    } else if (hasGoogleProvider(providerIds) && !hasPasswordProvider(providerIds)) {
+      const provider = new authMod.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      await authMod.reauthenticateWithPopup(currentUser, provider);
     }
 
     const progressRef = firestoreMod.doc(db, 'users', uid, 'data', 'progress');
@@ -684,6 +867,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         hasUnsavedCloudChanges,
         signInWithEmail,
         signUpWithEmail,
+        signInWithGoogle,
+        pendingGoogleAgeCheck: pendingGoogleUser !== null,
+        confirmGoogleAge,
+        cancelGoogleAgeCheck,
+        authRedirectError,
+        clearAuthRedirectError: () => setAuthRedirectError(null),
         sendPasswordReset,
         signOutUser,
         deleteAccountAndData,

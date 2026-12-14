@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AlertCircle, AlertTriangle, Cloud, Loader2, Lock, LogOut, Trash2 } from 'lucide-react';
 import { useAuth, UserProfile } from '../context/AuthContext.tsx';
 import { getDeleteAccountErrorMessage } from '../utils/authErrors.ts';
+import { hasPasswordProvider } from '../utils/googleAuth.ts';
 
 interface AccountPanelProps {
   user: UserProfile;
@@ -27,7 +28,11 @@ export const AccountPanel: React.FC<AccountPanelProps> = ({
   onSignedOut,
   onAccountDeleted,
 }) => {
-  const { signOutUser, deleteAccountAndData } = useAuth();
+  const { signOutUser, deleteAccountAndData, user: authUser } = useAuth();
+  // Accounts made with Google have no password: they confirm deletion with Google instead
+  const usesPassword = authUser
+    ? hasPasswordProvider(authUser.providerData.map((p) => p.providerId))
+    : true;
 
   // Two-step self-service account deletion with password re-authentication
   const [deletePassword, setDeletePassword] = useState('');
@@ -62,14 +67,14 @@ export const AccountPanel: React.FC<AccountPanelProps> = ({
 
   const handleConfirmDeleteAccount = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!deletePassword) {
+    if (usesPassword && !deletePassword) {
       setError('Please enter your current password to confirm account deletion.');
       return;
     }
     setError(null);
     setIsDeletingAccount(true);
     try {
-      await deleteAccountAndData(deletePassword);
+      await deleteAccountAndData(usesPassword ? deletePassword : undefined);
       if (onAccountDeleted) {
         onAccountDeleted();
       }
@@ -134,23 +139,28 @@ export const AccountPanel: React.FC<AccountPanelProps> = ({
             <div className="text-xs text-rose-900 space-y-1">
               <p className="font-bold">Delete account and cloud progress?</p>
               <p>
-                Enter your current password to confirm. This permanently removes your Firebase
-                account, profile, and synced vocabulary records.
+                {usesPassword
+                  ? 'Enter your current password to confirm.'
+                  : 'Google will ask you to confirm your account.'}{' '}
+                This permanently removes your Firebase account, profile, and synced vocabulary
+                records.
               </p>
             </div>
           </div>
-          <div className="relative">
-            <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-rose-400 pointer-events-none" />
-            <input
-              type="password"
-              required
-              autoComplete="current-password"
-              placeholder="Confirm your current password"
-              value={deletePassword}
-              onChange={(e) => setDeletePassword(e.target.value)}
-              className="w-full min-h-[40px] pl-9 pr-3 py-2 text-xs bg-white border border-rose-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-rose-400/40 focus:border-rose-400 text-slate-900 placeholder:text-slate-400"
-            />
-          </div>
+          {usesPassword && (
+            <div className="relative">
+              <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-rose-400 pointer-events-none" />
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                placeholder="Confirm your current password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                className="w-full min-h-[40px] pl-9 pr-3 py-2 text-xs bg-white border border-rose-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-rose-400/40 focus:border-rose-400 text-slate-900 placeholder:text-slate-400"
+              />
+            </div>
+          )}
           <div className="flex flex-col sm:flex-row gap-2">
             <button
               type="button"
@@ -166,7 +176,7 @@ export const AccountPanel: React.FC<AccountPanelProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isDeletingAccount || !deletePassword}
+              disabled={isDeletingAccount || (usesPassword && !deletePassword)}
               className="w-full py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
             >
               {isDeletingAccount ? 'Deleting...' : 'Confirm Permanent Delete'}
