@@ -14,6 +14,7 @@ import { VocabWord } from '../data/vocabList.ts';
 import { WordProgress, UserStats, calculateDashboardMetrics } from '../utils/srsEngine.ts';
 import { TestSessionResult } from '../utils/storage.ts';
 import { WeeklyMasteryChart } from './WeeklyMasteryChart.tsx';
+import { getDailyGoalProgress } from '../utils/dailyGoal.ts';
 
 export type PracticeTier = 'all' | 'high' | 'medium' | 'hard';
 
@@ -27,6 +28,7 @@ interface DashboardViewProps {
     tier?: PracticeTier
   ) => void;
   onNavigateToTab: (tab: 'home' | 'practice' | 'incorrect' | 'directory') => void;
+  onOpenSettings?: () => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -36,6 +38,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   history,
   onStartMode,
   onNavigateToTab,
+  onOpenSettings,
 }) => {
   const metrics = calculateDashboardMetrics(allWords, progressMap);
 
@@ -45,10 +48,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       : 100;
 
   const learnedTotal = metrics.inProgressCount + metrics.masteredCount;
-  const dailyGoalPct = Math.min(
-    100,
-    stats.dailyGoal > 0 ? Math.round((stats.todayCount / stats.dailyGoal) * 100) : 0
-  );
+  const dailyGoal = getDailyGoalProgress(stats);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-6 space-y-8">
@@ -87,6 +87,93 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
+      {/* Today's question target */}
+      <section
+        aria-label="Today's question goal"
+        data-testid="daily-goal"
+        className={`rounded-2xl p-4 sm:p-5 border shadow-2xs ${
+          dailyGoal.isComplete ? 'bg-emerald-50/70 border-emerald-200' : 'bg-white border-slate-200/90'
+        }`}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                dailyGoal.isComplete
+                  ? 'bg-emerald-100 border-emerald-200 text-emerald-700'
+                  : 'bg-amber-50 border-amber-200/70 text-amber-600'
+              }`}
+            >
+              {dailyGoal.isComplete ? (
+                <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
+              ) : (
+                <Target className="w-5 h-5" aria-hidden="true" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-slate-500">Today&apos;s goal</p>
+              <p className="text-base sm:text-lg font-bold text-[#0B192C] tabular-nums" data-testid="daily-goal-status">
+                {dailyGoal.isComplete ? (
+                  <>
+                    Goal reached!
+                    <span className="text-sm font-medium text-slate-500">
+                      {' '}
+                      · {dailyGoal.done} question{dailyGoal.done === 1 ? '' : 's'} today (target {dailyGoal.goal})
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    {dailyGoal.remaining} question{dailyGoal.remaining === 1 ? '' : 's'} to go
+                    <span className="text-sm font-medium text-slate-500">
+                      {' '}
+                      · {dailyGoal.done} of {dailyGoal.goal} done
+                    </span>
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {onOpenSettings && (
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                className="px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Change target
+              </button>
+            )}
+            {!dailyGoal.isComplete && (
+              <button
+                type="button"
+                onClick={() => onStartMode('adaptive')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B192C] hover:bg-[#132946] text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>Practice now</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div
+          className="mt-3.5 w-full bg-slate-100 h-2.5 rounded-full overflow-hidden"
+          role="progressbar"
+          aria-label="Daily question goal progress"
+          aria-valuemin={0}
+          aria-valuemax={dailyGoal.goal}
+          aria-valuenow={Math.min(dailyGoal.done, dailyGoal.goal)}
+        >
+          <div
+            style={{ width: `${dailyGoal.percent}%` }}
+            className={`h-full rounded-full transition-all duration-500 ${
+              dailyGoal.isComplete ? 'bg-emerald-500' : 'bg-amber-500'
+            }`}
+          />
+        </div>
+      </section>
+
       {/* 2. Streaks & Key Metrics Strip */}
       <section aria-label="Study streaks and summary metrics" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
         {/* Card 1: Daily Streak */}
@@ -103,12 +190,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div>
               <p className="text-xs sm:text-sm font-semibold text-slate-900">Daily Study Streak</p>
               <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 tabular-nums">
-                Best {stats.bestStreak}d <span aria-hidden="true">·</span> Today {stats.todayCount}/{stats.dailyGoal} Qs
+                Best {stats.bestStreak}d <span aria-hidden="true">·</span> Today {dailyGoal.done}/{dailyGoal.goal} Qs
               </p>
             </div>
             <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
               <div
-                style={{ width: `${dailyGoalPct}%` }}
+                style={{ width: `${dailyGoal.percent}%` }}
                 className="bg-amber-500 h-full rounded-full transition-all duration-500"
               />
             </div>
@@ -281,6 +368,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* 4. Weekly Mastery Progress Chart */}
       <WeeklyMasteryChart
         history={history}
+        dailyGoal={dailyGoal.goal}
         onStartQuickQuiz={() => onStartMode('quick-quiz')}
       />
 
