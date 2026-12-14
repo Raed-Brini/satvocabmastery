@@ -1,18 +1,17 @@
-import React from'react';
-import { Shield} from'lucide-react';
+import React from 'react';
+import { Shield } from 'lucide-react';
 import { ActiveTab } from './Navbar.tsx';
 import type { PracticeTier } from './DashboardView.tsx';
 
 interface FooterProps {
   onNavigate: (tab: ActiveTab) => void;
   onStartMode?: (
-    mode:'adaptive' |'completion' |'context' |'mixed' |'incorrect' |'quick-quiz',
-    tier?: PracticeTier
+    mode: 'adaptive' | 'completion' | 'context' | 'mixed' | 'incorrect' | 'quick-quiz',
+    tier?: PracticeTier,
   ) => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate, onStartMode }) => {
-
   return (
     <footer className="bg-white border-t border-slate-200/90 pt-10 pb-24 xl:pb-10 text-slate-600 text-xs relative z-10 transition-colors duration-200">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
@@ -32,7 +31,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onStartMode }) => {
               </span>
             </div>
             <p className="text-xs text-slate-500 leading-relaxed max-w-xs">
-              An open Digital SAT verbal training platform built around Leitner spaced repetition and authentic academic prose contexts.
+              An open Digital SAT verbal training platform built around Leitner spaced repetition
+              and authentic academic prose contexts.
             </p>
           </div>
 
@@ -86,7 +86,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onStartMode }) => {
               <li>
                 <button
                   type="button"
-                  onClick={() => (onStartMode ? onStartMode('adaptive','high') : onNavigate('directory'))}
+                  onClick={() =>
+                    onStartMode ? onStartMode('adaptive', 'high') : onNavigate('directory')
+                  }
                   className="hover:text-[#0B192C] transition-colors cursor-pointer"
                 >
                   High Frequency (143)
@@ -95,7 +97,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onStartMode }) => {
               <li>
                 <button
                   type="button"
-                  onClick={() => (onStartMode ? onStartMode('adaptive','medium') : onNavigate('directory'))}
+                  onClick={() =>
+                    onStartMode ? onStartMode('adaptive', 'medium') : onNavigate('directory')
+                  }
                   className="hover:text-[#0B192C] transition-colors cursor-pointer"
                 >
                   Medium Frequency (181)
@@ -104,7 +108,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onStartMode }) => {
               <li>
                 <button
                   type="button"
-                  onClick={() => (onStartMode ? onStartMode('adaptive','hard') : onNavigate('directory'))}
+                  onClick={() =>
+                    onStartMode ? onStartMode('adaptive', 'hard') : onNavigate('directory')
+                  }
                   className="hover:text-[#0B192C] transition-colors cursor-pointer"
                 >
                   Hard &amp; Rare (62)
@@ -169,7 +175,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onStartMode }) => {
 
         <div className="pt-6 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
           <span>© {new Date().getFullYear()} SAT Vocab Mastery · Educational Prep Platform</span>
-          <span>Not affiliated with or endorsed by College Board · SAT® is a trademark of College Board</span>
+          <span>
+            Not affiliated with or endorsed by College Board · SAT® is a trademark of College Board
+          </span>
         </div>
       </div>
     </footer>

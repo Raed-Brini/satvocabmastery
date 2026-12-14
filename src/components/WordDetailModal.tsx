@@ -1,7 +1,7 @@
-import React from'react';
-import { X, Volume2, Play, BookOpen} from'lucide-react';
-import { VocabWord} from'../data/vocabList.ts';
-import { WordProgress} from'../utils/srsEngine.ts';
+import React, { useEffect } from 'react';
+import { X, Volume2, Play, BookOpen } from 'lucide-react';
+import { VocabWord } from '../data/vocabList.ts';
+import { WordProgress } from '../utils/srsEngine.ts';
 import { speakWord } from '../utils/speech.ts';
 
 interface WordDetailModalProps {
@@ -17,30 +17,41 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   onClose,
   onPracticeWord,
 }) => {
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   if (!word) return null;
 
   const tierBadgeStyles = {
-    high:'bg-slate-100 text-slate-700 border-slate-200',
-    medium:'bg-slate-100 text-slate-700 border-slate-200',
-    hard:'bg-slate-200/80 text-slate-800 border-slate-300',
-};
+    high: 'bg-slate-100 text-slate-700 border-slate-200',
+    medium: 'bg-slate-100 text-slate-700 border-slate-200',
+    hard: 'bg-slate-200/80 text-slate-800 border-slate-300',
+  };
 
   const tierLabels = {
-    high:'High Frequency (Top 143)',
-    medium:'Medium Frequency (181 Words)',
-    hard:'Hard / Rare (62 Words)',
-};
+    high: 'High Frequency (Top 143)',
+    medium: 'Medium Frequency (181 Words)',
+    hard: 'Hard / Rare (62 Words)',
+  };
 
-  const status = progress?.status ||'unseen';
+  const status = progress?.status || 'unseen';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/55 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${word.word} details`}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/55 backdrop-blur-xs ui-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
-}}
+      }}
     >
-      <div className="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh] sm:max-h-[85vh]">
+      <div className="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh] sm:max-h-[85vh] ui-dialog">
         {/* Mobile Drag Handle Bar */}
         <div className="w-10 h-1.5 bg-slate-200 rounded-full mx-auto my-2.5 sm:hidden" />
 
@@ -48,7 +59,9 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
         <div className="p-5 sm:p-6 border-b border-slate-100 flex items-start justify-between bg-slate-50/50">
           <div>
             <div className="flex items-center gap-2.5 sm:gap-3">
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">{word.word}</h2>
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                {word.word}
+              </h2>
               <button
                 onClick={() => speakWord(word.word)}
                 className="p-1.5 text-brand-700 hover:text-brand-900 hover:bg-brand-50 rounded-lg transition-colors cursor-pointer"
@@ -63,13 +76,15 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 mt-2">
-              <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-md border ${tierBadgeStyles[word.tier]}`}>
+              <span
+                className={`text-xs font-semibold px-2.5 py-0.5 rounded-md border ${tierBadgeStyles[word.tier]}`}
+              >
                 {tierLabels[word.tier]}
               </span>
               <span className="text-xs text-slate-500">
                 Status:{''}
                 <strong className="capitalize text-slate-800">
-                  {status ==='mastered' ?'Mastered (Retired)' : status}
+                  {status === 'mastered' ? 'Mastered (Retired)' : status}
                 </strong>
               </span>
             </div>
@@ -111,37 +126,37 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
               <div
                 className={`p-2 rounded-lg border ${
-                  status ==='unseen'
-                    ?'bg-slate-100 border-slate-300 font-bold text-slate-800'
-                    :'bg-slate-50 border-slate-200 text-slate-600'
-}`}
+                  status === 'unseen'
+                    ? 'bg-slate-100 border-slate-300 font-bold text-slate-800'
+                    : 'bg-slate-50 border-slate-200 text-slate-600'
+                }`}
               >
                 1. Unseen
               </div>
               <div
                 className={`p-2 rounded-lg border ${
-                  status ==='learning'
-                    ?'bg-rose-50 border-rose-300 font-bold text-rose-700'
-                    :'bg-slate-50 border-slate-200 text-slate-600'
-}`}
+                  status === 'learning'
+                    ? 'bg-rose-50 border-rose-300 font-bold text-rose-700'
+                    : 'bg-slate-50 border-slate-200 text-slate-600'
+                }`}
               >
                 2. Learning (Error)
               </div>
               <div
                 className={`p-2 rounded-lg border ${
-                  status ==='reviewing'
-                    ?'bg-brand-50 border-brand-300 font-bold text-brand-700'
-                    :'bg-slate-50 border-slate-200 text-slate-600'
-}`}
+                  status === 'reviewing'
+                    ? 'bg-brand-50 border-brand-300 font-bold text-brand-700'
+                    : 'bg-slate-50 border-slate-200 text-slate-600'
+                }`}
               >
                 3. Reviewing ({progress?.consecutiveCorrect || 0}/3)
               </div>
               <div
                 className={`p-2 rounded-lg border ${
-                  status ==='mastered'
-                    ?'bg-emerald-50 border-emerald-300 font-bold text-emerald-700'
-                    :'bg-slate-50 border-slate-200 text-slate-600'
-}`}
+                  status === 'mastered'
+                    ? 'bg-emerald-50 border-emerald-300 font-bold text-emerald-700'
+                    : 'bg-slate-50 border-slate-200 text-slate-600'
+                }`}
               >
                 4. Mastered (Retired)
               </div>
@@ -163,7 +178,8 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               </h3>
             </div>
             <p className="text-xs text-slate-700 mb-3">
-              Questions rotate between these varied authentic contexts to test retention across academic topics.
+              Questions rotate between these varied authentic contexts to test retention across
+              academic topics.
             </p>
             <div className="space-y-2">
               {word.sentences.map((sent, idx) => (
@@ -191,7 +207,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
             onClick={() => {
               onClose();
               onPracticeWord(word);
-}}
+            }}
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-sm shadow-brand-700/20 transition-all cursor-pointer active:scale-[0.99]"
           >
             <Play className="w-4 h-4" />

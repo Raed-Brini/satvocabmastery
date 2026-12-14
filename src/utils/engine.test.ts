@@ -11,7 +11,13 @@ import {
   getLocalDateString,
   MASTERY_CONSECUTIVE_REQUIRED,
 } from './srsEngine.ts';
-import { blankOutWord, highlightWord, generateQuestion, getDistractorWords, areSemanticallyTooClose } from './questionGenerator.ts';
+import {
+  blankOutWord,
+  highlightWord,
+  generateQuestion,
+  getDistractorWords,
+  areSemanticallyTooClose,
+} from './questionGenerator.ts';
 import { VOCAB_LIST } from '../data/vocabList.ts';
 
 test('SRS: Wrong answer resets consecutive correct and sets status to learning', () => {
@@ -77,21 +83,31 @@ test('Blanking and Highlighting logic matches exact target word rather than unre
   const regressionSentence = 'Ecologists noticed remarkable stability despite stark winter winds.';
   const starkBlank = blankOutWord(regressionSentence, 'Stark');
   assert.equal(starkBlank.matched, 'stark');
-  assert.ok(starkBlank.blanked.includes('stability'), 'Must not blank out unrelated word "stability"');
+  assert.ok(
+    starkBlank.blanked.includes('stability'),
+    'Must not blank out unrelated word "stability"',
+  );
 });
 
 test('Question generator creates 4 distinct options with 1 objective answer across all 386 words and 1,158 sentences', () => {
   const seenDefinitions = new Set<string>();
   for (const target of VOCAB_LIST) {
     assert.equal(target.sentences.length, 3, `${target.id} must have 3 sentences`);
-    assert.ok(!seenDefinitions.has(target.definition.toLowerCase()), `Duplicate definition on ${target.id}: ${target.definition}`);
+    assert.ok(
+      !seenDefinitions.has(target.definition.toLowerCase()),
+      `Duplicate definition on ${target.id}: ${target.definition}`,
+    );
     seenDefinitions.add(target.definition.toLowerCase());
 
     const distractors = getDistractorWords(target, VOCAB_LIST);
     assert.equal(distractors.length, 3, `${target.id} must have 3 distractors`);
     for (const d of distractors) {
       assert.equal(d.pos, target.pos, `${target.id} distractor ${d.id} must match POS`);
-      assert.equal(areSemanticallyTooClose(target, d), false, `${target.id} paired with close synonym ${d.id}`);
+      assert.equal(
+        areSemanticallyTooClose(target, d),
+        false,
+        `${target.id} paired with close synonym ${d.id}`,
+      );
     }
 
     for (let sIdx = 0; sIdx < target.sentences.length; sIdx++) {
@@ -99,14 +115,20 @@ test('Question generator creates 4 distinct options with 1 objective answer acro
       assert.equal(q1.options.length, 4);
       assert.equal(q1.options.filter((o) => o.isCorrect).length, 1);
       assert.equal(new Set(q1.options.map((o) => o.text.toLowerCase())).size, 4);
-      assert.ok(q1.formattedSentenceHtml.includes('_______________'), `${target.id} missing blank in sentence ${sIdx}`);
+      assert.ok(
+        q1.formattedSentenceHtml.includes('_______________'),
+        `${target.id} missing blank in sentence ${sIdx}`,
+      );
       assert.equal(q1.underlinedWord?.toLowerCase(), target.word.toLowerCase());
 
       const q2 = generateQuestion(target, 'words-in-context', (sIdx + 2) % 3, VOCAB_LIST);
       assert.equal(q2.options.length, 4);
       assert.equal(q2.options.filter((o) => o.isCorrect).length, 1);
       assert.equal(new Set(q2.options.map((o) => o.text.toLowerCase())).size, 4);
-      assert.ok(q2.formattedSentenceHtml.includes('underline'), `${target.id} missing highlight in sentence ${sIdx}`);
+      assert.ok(
+        q2.formattedSentenceHtml.includes('underline'),
+        `${target.id} missing highlight in sentence ${sIdx}`,
+      );
       assert.equal(q2.underlinedWord?.toLowerCase(), target.word.toLowerCase());
     }
   }
@@ -114,19 +136,42 @@ test('Question generator creates 4 distinct options with 1 objective answer acro
 
 test('Queue selector prioritizes learning and missed words first', () => {
   const mockProgress: Record<string, any> = {
-    [VOCAB_LIST[0].id]: { status: 'learning', timesIncorrect: 3, timesTested: 4, consecutiveCorrect: 0 },
-    [VOCAB_LIST[1].id]: { status: 'mastered', timesIncorrect: 0, timesTested: 3, consecutiveCorrect: 3 },
+    [VOCAB_LIST[0].id]: {
+      status: 'learning',
+      timesIncorrect: 3,
+      timesTested: 4,
+      consecutiveCorrect: 0,
+    },
+    [VOCAB_LIST[1].id]: {
+      status: 'mastered',
+      timesIncorrect: 0,
+      timesTested: 3,
+      consecutiveCorrect: 3,
+    },
   };
 
   const queue = selectNextWordsQueue(VOCAB_LIST, mockProgress, 5);
   assert.equal(queue[0].id, VOCAB_LIST[0].id, 'Failed word must be at top of queue');
-  assert.ok(!queue.some((w) => w.id === VOCAB_LIST[1].id), 'Mastered word must be excluded from active queue by default');
+  assert.ok(
+    !queue.some((w) => w.id === VOCAB_LIST[1].id),
+    'Mastered word must be excluded from active queue by default',
+  );
 });
 
 test('Dashboard metrics compute accurate counts and tier breakdowns', () => {
   const mockProgress: Record<string, any> = {
-    [VOCAB_LIST[0].id]: { status: 'mastered', timesIncorrect: 0, timesTested: 3, consecutiveCorrect: 3 },
-    [VOCAB_LIST[1].id]: { status: 'learning', timesIncorrect: 2, timesTested: 3, consecutiveCorrect: 0 },
+    [VOCAB_LIST[0].id]: {
+      status: 'mastered',
+      timesIncorrect: 0,
+      timesTested: 3,
+      consecutiveCorrect: 3,
+    },
+    [VOCAB_LIST[1].id]: {
+      status: 'learning',
+      timesIncorrect: 2,
+      timesTested: 3,
+      consecutiveCorrect: 0,
+    },
   };
 
   const metrics = calculateDashboardMetrics(VOCAB_LIST, mockProgress);

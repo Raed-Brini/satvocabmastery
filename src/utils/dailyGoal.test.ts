@@ -8,7 +8,13 @@ const now = new Date(2026, 11, 14, 16, 0, 0);
 
 test('daily goal: counts down the questions left for today', () => {
   const stats = { ...createFreshUserStats(20), lastActiveDate: '2026-12-14', todayCount: 12 };
-  assert.deepEqual(getDailyGoalProgress(stats, now), { goal: 20, done: 12, remaining: 8, percent: 60, isComplete: false });
+  assert.deepEqual(getDailyGoalProgress(stats, now), {
+    goal: 20,
+    done: 12,
+    remaining: 8,
+    percent: 60,
+    isComplete: false,
+  });
 });
 
 test('daily goal: complete at or past the target, never negative', () => {

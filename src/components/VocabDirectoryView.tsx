@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect} from'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Search,
   Volume2,
@@ -8,9 +8,9 @@ import {
   ChevronRight,
   BookOpen,
   X,
-} from'lucide-react';
-import { VocabWord} from'../data/vocabList.ts';
-import { WordProgress} from'../utils/srsEngine.ts';
+} from 'lucide-react';
+import { VocabWord } from '../data/vocabList.ts';
+import { WordProgress } from '../utils/srsEngine.ts';
 import { speakWord } from '../utils/speech.ts';
 
 interface VocabDirectoryViewProps {
@@ -24,20 +24,22 @@ interface VocabDirectoryViewProps {
 export const VocabDirectoryView: React.FC<VocabDirectoryViewProps> = ({
   allWords,
   progressMap,
-  initialSearchQuery ='',
+  initialSearchQuery = '',
   onSelectWord,
   onPracticeWord,
 }) => {
   const [searchTerm, setSearchTerm] = useState(initialSearchQuery);
-  const [tierFilter, setTierFilter] = useState<'all' |'high' |'medium' |'hard'>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' |'mastered' |'reviewing' |'learning' |'unseen'>('all');
-  const [sortBy, setSortBy] = useState<'az' |'tier' |'errors'>('az');
+  const [tierFilter, setTierFilter] = useState<'all' | 'high' | 'medium' | 'hard'>('all');
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'mastered' | 'reviewing' | 'learning' | 'unseen'
+  >('all');
+  const [sortBy, setSortBy] = useState<'az' | 'tier' | 'errors'>('az');
 
   useEffect(() => {
     if (initialSearchQuery) {
       setSearchTerm(initialSearchQuery);
-}
-}, [initialSearchQuery]);
+    }
+  }, [initialSearchQuery]);
 
   const normalizedQuery = searchTerm.trim().toLowerCase();
 
@@ -48,37 +50,38 @@ export const VocabDirectoryView: React.FC<VocabDirectoryViewProps> = ({
           !normalizedQuery ||
           w.word.toLowerCase().includes(normalizedQuery) ||
           w.definition.toLowerCase().includes(normalizedQuery) ||
-          (w.secondaryDefinition && w.secondaryDefinition.toLowerCase().includes(normalizedQuery)) ||
+          (w.secondaryDefinition &&
+            w.secondaryDefinition.toLowerCase().includes(normalizedQuery)) ||
           w.sentences.some((sentence) => sentence.toLowerCase().includes(normalizedQuery));
 
-        const matchesTier = tierFilter ==='all' || w.tier === tierFilter;
+        const matchesTier = tierFilter === 'all' || w.tier === tierFilter;
 
         const p = progressMap[w.id];
-        const status = p?.status ||'unseen';
-        const matchesStatus = statusFilter ==='all' || status === statusFilter;
+        const status = p?.status || 'unseen';
+        const matchesStatus = statusFilter === 'all' || status === statusFilter;
 
         return matchesSearch && matchesTier && matchesStatus;
-})
+      })
       .sort((a, b) => {
-        if (sortBy ==='az') {
+        if (sortBy === 'az') {
           return a.word.localeCompare(b.word);
-} else if (sortBy ==='tier') {
-          const tierWeight = { high: 1, medium: 2, hard: 3};
+        } else if (sortBy === 'tier') {
+          const tierWeight = { high: 1, medium: 2, hard: 3 };
           return tierWeight[a.tier] - tierWeight[b.tier] || a.word.localeCompare(b.word);
-} else if (sortBy ==='errors') {
+        } else if (sortBy === 'errors') {
           const pA = progressMap[a.id]?.timesIncorrect || 0;
           const pB = progressMap[b.id]?.timesIncorrect || 0;
           return pB - pA || a.word.localeCompare(b.word);
-}
+        }
         return 0;
-});
-}, [allWords, progressMap, normalizedQuery, tierFilter, statusFilter, sortBy]);
+      });
+  }, [allWords, progressMap, normalizedQuery, tierFilter, statusFilter, sortBy]);
 
   const tierBadgeStyles = {
-    high:'bg-slate-100 text-slate-700 border-slate-200',
-    medium:'bg-slate-100 text-slate-700 border-slate-200',
-    hard:'bg-slate-200/80 text-slate-800 border-slate-300',
-};
+    high: 'bg-slate-100 text-slate-700 border-slate-200',
+    medium: 'bg-slate-100 text-slate-700 border-slate-200',
+    hard: 'bg-slate-200/80 text-slate-800 border-slate-300',
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
@@ -90,7 +93,8 @@ export const VocabDirectoryView: React.FC<VocabDirectoryViewProps> = ({
               SAT Vocabulary Directory
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Curated study list of 386 words across High (143), Medium (181), and Hard (62) frequency tiers. Not affiliated with or endorsed by College Board.
+              Curated study list of 386 words across High (143), Medium (181), and Hard (62)
+              frequency tiers. Not affiliated with or endorsed by College Board.
             </p>
           </div>
           <div className="text-xs text-slate-500 sm:text-right shrink-0 tabular-nums">
@@ -145,23 +149,23 @@ export const VocabDirectoryView: React.FC<VocabDirectoryViewProps> = ({
           {/* Frequency Tiers */}
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-xs text-slate-700 font-medium mr-1">Tier:</span>
-            {(['all','high','medium','hard'] as const).map((t) => (
+            {(['all', 'high', 'medium', 'hard'] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setTierFilter(t)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   tierFilter === t
-                    ?'bg-slate-900 text-white'
-                    :'bg-slate-100 text-slate-600 hover:bg-slate-200'
-}`}
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
               >
-                {t ==='all'
-                  ?'All (386)'
-                  : t ==='high'
-                  ?'High (143)'
-                  : t ==='medium'
-                  ?'Medium (181)'
-                  :'Hard (62)'}
+                {t === 'all'
+                  ? 'All (386)'
+                  : t === 'high'
+                    ? 'High (143)'
+                    : t === 'medium'
+                      ? 'Medium (181)'
+                      : 'Hard (62)'}
               </button>
             ))}
           </div>
@@ -169,17 +173,17 @@ export const VocabDirectoryView: React.FC<VocabDirectoryViewProps> = ({
           {/* Status Filter */}
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-xs text-slate-700 font-medium mr-1">Status:</span>
-            {(['all','mastered','reviewing','learning','unseen'] as const).map((s) => (
+            {(['all', 'mastered', 'reviewing', 'learning', 'unseen'] as const).map((s) => (
               <button
                 key={s}
                 onClick={() => setStatusFilter(s)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-semibold capitalize transition-colors cursor-pointer ${
                   statusFilter === s
-                    ?'bg-brand-700 text-white shadow-xs'
-                    :'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'
-}`}
+                    ? 'bg-brand-700 text-white shadow-xs'
+                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'
+                }`}
               >
-                {s ==='learning' ?'Needs Review' : s}
+                {s === 'learning' ? 'Needs Review' : s}
               </button>
             ))}
           </div>
@@ -192,16 +196,18 @@ export const VocabDirectoryView: React.FC<VocabDirectoryViewProps> = ({
           <BookOpen className="w-12 h-12 text-slate-300 mx-auto" />
           <div>
             <h3 className="text-lg font-bold text-slate-900">No words match your filter</h3>
-            <p className="text-sm text-slate-600 mt-1">Try clearing your search term or adjusting filters.</p>
+            <p className="text-sm text-slate-600 mt-1">
+              Try clearing your search term or adjusting filters.
+            </p>
           </div>
-          {(searchTerm || tierFilter !=='all' || statusFilter !=='all') && (
+          {(searchTerm || tierFilter !== 'all' || statusFilter !== 'all') && (
             <button
               type="button"
               onClick={() => {
                 setSearchTerm('');
                 setTierFilter('all');
                 setStatusFilter('all');
-}}
+              }}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-semibold transition-colors cursor-pointer"
             >
               Clear search &amp; filters
@@ -212,7 +218,7 @@ export const VocabDirectoryView: React.FC<VocabDirectoryViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredWords.map((word) => {
             const p = progressMap[word.id];
-            const status = p?.status ||'unseen';
+            const status = p?.status || 'unseen';
             const consecutive = p?.consecutiveCorrect || 0;
 
             return (
@@ -238,10 +244,14 @@ export const VocabDirectoryView: React.FC<VocabDirectoryViewProps> = ({
                       >
                         <Volume2 className="w-4 h-4" />
                       </button>
-                      <span className="text-[11px] italic text-slate-500 font-serif">{word.pos}</span>
+                      <span className="text-[11px] italic text-slate-500 font-serif">
+                        {word.pos}
+                      </span>
                     </div>
 
-                    <span className={`text-[10px] font-medium uppercase tracking-wider px-1.5 py-0.5 rounded-md border ${tierBadgeStyles[word.tier]}`}>
+                    <span
+                      className={`text-[10px] font-medium uppercase tracking-wider px-1.5 py-0.5 rounded-md border ${tierBadgeStyles[word.tier]}`}
+                    >
                       {word.tier}
                     </span>
                   </div>
@@ -254,7 +264,8 @@ export const VocabDirectoryView: React.FC<VocabDirectoryViewProps> = ({
                   {/* Secondary meaning note */}
                   {word.secondaryDefinition && (
                     <p className="text-xs text-slate-600 mt-1.5 bg-slate-50 px-2 py-1 rounded border border-slate-200">
-                      <strong className="text-slate-800">2nd meaning:</strong> {word.secondaryDefinition}
+                      <strong className="text-slate-800">2nd meaning:</strong>{' '}
+                      {word.secondaryDefinition}
                     </p>
                   )}
 
@@ -262,7 +273,7 @@ export const VocabDirectoryView: React.FC<VocabDirectoryViewProps> = ({
                   {normalizedQuery &&
                     (() => {
                       const matchedSentence = word.sentences.find((s) =>
-                        s.toLowerCase().includes(normalizedQuery)
+                        s.toLowerCase().includes(normalizedQuery),
                       );
                       if (!matchedSentence) return null;
                       return (
@@ -270,7 +281,7 @@ export const VocabDirectoryView: React.FC<VocabDirectoryViewProps> = ({
                           “{matchedSentence}”
                         </p>
                       );
-})()}
+                    })()}
                 </div>
 
                 {/* Bottom Meta & Actions */}
@@ -279,20 +290,24 @@ export const VocabDirectoryView: React.FC<VocabDirectoryViewProps> = ({
                     <span className="text-slate-500">
                       Status:{''}
                       <strong className="capitalize text-slate-800">
-                        {status ==='mastered' ?'Mastered' : status ==='learning' ?'Needs Review' : status}
+                        {status === 'mastered'
+                          ? 'Mastered'
+                          : status === 'learning'
+                            ? 'Needs Review'
+                            : status}
                       </strong>
                     </span>
 
-                    {status ==='mastered' ? (
+                    {status === 'mastered' ? (
                       <span className="text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md text-2xs font-semibold flex items-center gap-1 border border-slate-200">
                         <CheckCircle2 className="w-3 h-3 text-brand-700" />
                         Retired
                       </span>
-                    ) : status ==='reviewing' ? (
+                    ) : status === 'reviewing' ? (
                       <span className="text-brand-800 bg-brand-50 px-2 py-0.5 rounded-md text-2xs font-semibold border border-brand-200">
                         {consecutive}/3 correct
                       </span>
-                    ) : status ==='learning' ? (
+                    ) : status === 'learning' ? (
                       <span className="text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md text-2xs font-semibold flex items-center gap-1 border border-slate-200">
                         <AlertCircle className="w-3 h-3 text-slate-500" />
                         In Rotation
@@ -322,7 +337,7 @@ export const VocabDirectoryView: React.FC<VocabDirectoryViewProps> = ({
                 </div>
               </div>
             );
-})}
+          })}
         </div>
       )}
     </div>

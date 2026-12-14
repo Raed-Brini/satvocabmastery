@@ -104,7 +104,7 @@ export function applySessionToStats(
   stats: UserStats,
   sessionTotal: number,
   sessionCorrect: number,
-  now: Date = new Date()
+  now: Date = new Date(),
 ): UserStats {
   const today = getLocalDateString(now);
   const yesterday = getYesterdayLocalDateString(now);
@@ -151,7 +151,7 @@ export function recordAnswer(
     userAnswer: string;
     correctAnswer: string;
   },
-  now: number = Date.now()
+  now: number = Date.now(),
 ): WordProgress {
   const existing: WordProgress = current || {
     wordId,
@@ -211,16 +211,15 @@ export function recordAnswer(
 /**
  * Choose the next sentence index for a word, ensuring it changes between reviews
  */
-export function getNextSentenceIndex(
-  availableSentencesCount: number,
-  lastIndex?: number
-): number {
+export function getNextSentenceIndex(availableSentencesCount: number, lastIndex?: number): number {
   if (availableSentencesCount <= 1) return 0;
   if (lastIndex === undefined || lastIndex === null) {
     return Math.floor(Math.random() * availableSentencesCount);
   }
   // Guarantee a different sentence
-  const next = (lastIndex + 1 + Math.floor(Math.random() * (availableSentencesCount - 1))) % availableSentencesCount;
+  const next =
+    (lastIndex + 1 + Math.floor(Math.random() * (availableSentencesCount - 1))) %
+    availableSentencesCount;
   return next;
 }
 
@@ -240,7 +239,7 @@ export function selectNextWordsQueue(
     tier?: 'all' | 'high' | 'medium' | 'hard';
     onlyIncorrect?: boolean;
     includeMastered?: boolean;
-  } = {}
+  } = {},
 ): VocabWord[] {
   let pool = allWords;
 
@@ -300,7 +299,7 @@ export function selectNextWordsQueue(
  */
 export function calculateDashboardMetrics(
   allWords: VocabWord[],
-  progressMap: Record<string, WordProgress>
+  progressMap: Record<string, WordProgress>,
 ) {
   const total = allWords.length;
   let masteredCount = 0;

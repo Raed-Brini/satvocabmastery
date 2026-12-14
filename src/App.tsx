@@ -1,4 +1,12 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, Suspense, lazy } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useCallback,
+  Suspense,
+  lazy,
+} from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Navbar, ActiveTab } from './components/Navbar.tsx';
 import { HomeView } from './components/HomeView.tsx';
@@ -33,40 +41,81 @@ import {
   mergeSessionHistory,
   mergeUserStats,
 } from './utils/syncMerge.ts';
-import {
-  loadPrivacyConsent,
-  savePrivacyConsent,
-  PrivacyConsentState,
-} from './utils/consent.ts';
+import { loadPrivacyConsent, savePrivacyConsent, PrivacyConsentState } from './utils/consent.ts';
 import { syncAnalyticsConsent, loadFirebaseSdk } from './lib/firebase.ts';
 import { linkAnalyticsUser, trackStudyEvent } from './lib/analytics.ts';
 import { ConsentBanner } from './components/ConsentBanner.tsx';
 
-// Lazy-load secondary views & modals to keep initial LCP & JS bundle fast
-const DashboardView = lazy(() =>
-  import('./components/DashboardView.tsx').then((m) => ({ default: m.DashboardView }))
-);
-const PracticeView = lazy(() =>
-  import('./components/PracticeView.tsx').then((m) => ({ default: m.PracticeView }))
-);
+// Lazy-load secondary views & modals to keep the first paint fast.
+const loadDashboardView = () => import('./components/DashboardView.tsx');
+const loadPracticeView = () => import('./components/PracticeView.tsx');
+const loadSavedIncorrectView = () => import('./components/SavedIncorrectView.tsx');
+const loadVocabDirectoryView = () => import('./components/VocabDirectoryView.tsx');
+const loadPrivacyPolicyView = () => import('./components/PrivacyPolicyView.tsx');
+const loadWordDetailModal = () => import('./components/WordDetailModal.tsx');
+const loadSettingsModal = () => import('./components/SettingsModal.tsx');
+const loadAuthModal = () => import('./components/AuthModal.tsx');
+
+const DashboardView = lazy(() => loadDashboardView().then((m) => ({ default: m.DashboardView })));
+const PracticeView = lazy(() => loadPracticeView().then((m) => ({ default: m.PracticeView })));
 const SavedIncorrectView = lazy(() =>
-  import('./components/SavedIncorrectView.tsx').then((m) => ({ default: m.SavedIncorrectView }))
+  loadSavedIncorrectView().then((m) => ({ default: m.SavedIncorrectView })),
 );
 const VocabDirectoryView = lazy(() =>
-  import('./components/VocabDirectoryView.tsx').then((m) => ({ default: m.VocabDirectoryView }))
+  loadVocabDirectoryView().then((m) => ({ default: m.VocabDirectoryView })),
 );
 const PrivacyPolicyView = lazy(() =>
-  import('./components/PrivacyPolicyView.tsx').then((m) => ({ default: m.PrivacyPolicyView }))
+  loadPrivacyPolicyView().then((m) => ({ default: m.PrivacyPolicyView })),
 );
 const WordDetailModal = lazy(() =>
-  import('./components/WordDetailModal.tsx').then((m) => ({ default: m.WordDetailModal }))
+  loadWordDetailModal().then((m) => ({ default: m.WordDetailModal })),
 );
-const SettingsModal = lazy(() =>
-  import('./components/SettingsModal.tsx').then((m) => ({ default: m.SettingsModal }))
-);
-const AuthModal = lazy(() =>
-  import('./components/AuthModal.tsx').then((m) => ({ default: m.AuthModal }))
-);
+const SettingsModal = lazy(() => loadSettingsModal().then((m) => ({ default: m.SettingsModal })));
+const AuthModal = lazy(() => loadAuthModal().then((m) => ({ default: m.AuthModal })));
+
+/**
+ * Once the first screen is idle, fetch the other screens and dialogs in the
+ * background so opening them later is instant instead of flashing a placeholder.
+ */
+function prefetchSecondaryChunks() {
+  const loaders = [
+    loadDashboardView,
+    loadPracticeView,
+    loadSettingsModal,
+    loadAuthModal,
+    loadSavedIncorrectView,
+    loadVocabDirectoryView,
+    loadWordDetailModal,
+    loadPrivacyPolicyView,
+  ];
+  for (const load of loaders) {
+    load().catch(() => {
+      // A failed prefetch is harmless: the chunk is fetched again on demand.
+    });
+  }
+}
+
+const VALID_TABS: ActiveTab[] = [
+  'home',
+  'dashboard',
+  'practice',
+  'incorrect',
+  'directory',
+  'privacy',
+];
+
+/** Reads ?tab=, ?autostart=1 and ?q= once, so the first paint already shows the right screen. */
+function readInitialUrlState(): { tab: ActiveTab; directoryQuery: string } {
+  const params = new URLSearchParams(window.location.search);
+  const tabParam = params.get('tab') as ActiveTab | null;
+  const tab: ActiveTab =
+    params.get('autostart') === '1'
+      ? 'practice'
+      : tabParam && VALID_TABS.includes(tabParam)
+        ? tabParam
+        : 'home';
+  return { tab, directoryQuery: params.get('q') ?? '' };
+}
 
 const TAB_SEO_META: Record<ActiveTab, { title: string; description: string }> = {
   home: {
@@ -114,16 +163,23 @@ function ViewFallback() {
 }
 
 function AppContent() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('home');
-  const [progressMap, setProgressMap] = useState<Record<string, WordProgress>>({});
+  // Everything below is read synchronously on first render, so there is no
+  // flash of the home screen or of empty progress before saved data appears.
+  const [initialUrlState] = useState(readInitialUrlState);
+  const [activeTab, setActiveTab] = useState<ActiveTab>(initialUrlState.tab);
+  const [progressMap, setProgressMap] = useState<Record<string, WordProgress>>(() =>
+    loadProgressMap(),
+  );
   const [stats, setStats] = useState<UserStats>(() => loadUserStats());
   const [history, setHistory] = useState<TestSessionResult[]>(() => loadSessionHistory());
 
   // Practice state triggers
   const [practiceMode, setPracticeMode] = useState<PracticeMode>('adaptive');
   const [practiceTier, setPracticeTier] = useState<PracticeTier>('all');
-  const [preselectedPracticeWords, setPreselectedPracticeWords] = useState<VocabWord[] | undefined>(undefined);
-  const [initialDirectoryQuery, setInitialDirectoryQuery] = useState<string>('');
+  const [preselectedPracticeWords, setPreselectedPracticeWords] = useState<VocabWord[] | undefined>(
+    undefined,
+  );
+  const initialDirectoryQuery = initialUrlState.directoryQuery;
 
   // Modals & Consent
   const [selectedWordForModal, setSelectedWordForModal] = useState<VocabWord | null>(null);
@@ -131,7 +187,7 @@ function AppContent() {
   const [isAuthOpen, setIsAuthOpen] = useState<boolean>(false);
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [privacyConsent, setPrivacyConsent] = useState<PrivacyConsentState | null>(() =>
-    loadPrivacyConsent()
+    loadPrivacyConsent(),
   );
 
   const {
@@ -169,30 +225,11 @@ function AppContent() {
     });
   };
 
-  // Load from localStorage on mount & handle ?tab=, ?q=, ?autostart=1
   useEffect(() => {
-    const loadedProgress = loadProgressMap();
-    setProgressMap(loadedProgress);
-    const loadedStats = loadUserStats();
-    setStats(loadedStats);
-    const loadedHistory = loadSessionHistory();
-    setHistory(loadedHistory);
-
-    const params = new URLSearchParams(window.location.search);
-    const tabParam = params.get('tab') as ActiveTab | null;
-    const queryParam = params.get('q');
-    if (queryParam) {
-      setInitialDirectoryQuery(queryParam);
-    }
-
-    if (params.get('autostart') === '1') {
-      setActiveTab('practice');
-    } else if (
-      tabParam &&
-      ['home', 'dashboard', 'practice', 'incorrect', 'directory', 'privacy'].includes(tabParam)
-    ) {
-      setActiveTab(tabParam);
-    }
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1200));
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+    const handle = idle(prefetchSecondaryChunks);
+    return () => cancel(handle);
   }, []);
 
   // Dynamically keep SEO title, meta description, canonical link, and og:url in sync
@@ -221,17 +258,19 @@ function AppContent() {
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
   };
 
+  // Jump to the top before the new screen paints, so it never flashes mid-page.
   useLayoutEffect(() => {
     scrollToTop();
   }, [activeTab]);
 
   const navigateToTab = (tab: ActiveTab) => {
+    if (tab === activeTab) {
+      scrollToTop();
+      return;
+    }
     setActiveTab(tab);
-    scrollToTop();
   };
 
   const syncCloudData = useCallback(async (): Promise<boolean> => {
@@ -289,8 +328,7 @@ function AppContent() {
 
       const hasNewGuestWork =
         isGuestMerge && hasStudyActivity(localProgress, localStats, localHistory);
-      const shouldBackfillHistory =
-        !cloudResult.history && mergedHistory.length > 0;
+      const shouldBackfillHistory = !cloudResult.history && mergedHistory.length > 0;
       const hasOfflineUpdates =
         Boolean(cloudResult.stats && mergedStats.totalAnswered > cloudResult.stats.totalAnswered) ||
         mergedHistory.length > (cloudResult.history?.length ?? 0) ||
@@ -387,7 +425,11 @@ function AppContent() {
     latestHistoryRef.current = nextHistory;
     setHistory(nextHistory);
 
-    const updatedStats = applySessionToStats(latestStatsRef.current, session.total, session.correct);
+    const updatedStats = applySessionToStats(
+      latestStatsRef.current,
+      session.total,
+      session.correct,
+    );
     latestStatsRef.current = updatedStats;
     setStats(updatedStats);
     saveUserStats(updatedStats);
@@ -395,8 +437,7 @@ function AppContent() {
       void saveCloudProgress(latestProgressRef.current, updatedStats, nextHistory);
     }
 
-    const accuracyPct =
-      session.total > 0 ? Math.round((session.correct / session.total) * 100) : 0;
+    const accuracyPct = session.total > 0 ? Math.round((session.correct / session.total) * 100) : 0;
     const eventParams = {
       mode: session.mode,
       question_count: session.total,
@@ -420,7 +461,7 @@ function AppContent() {
   // Launchers from Dashboard or other views
   const handleStartModeFromDashboard = (
     mode: 'adaptive' | 'completion' | 'context' | 'mixed' | 'incorrect' | 'quick-quiz',
-    tier: PracticeTier = 'all'
+    tier: PracticeTier = 'all',
   ) => {
     setPracticeMode(mode);
     setPracticeTier(tier);
@@ -431,7 +472,9 @@ function AppContent() {
   const handleStartIncorrectDrill = (filteredWords?: VocabWord[]) => {
     setPracticeMode('incorrect');
     setPracticeTier('all');
-    setPreselectedPracticeWords(filteredWords && filteredWords.length > 0 ? filteredWords : undefined);
+    setPreselectedPracticeWords(
+      filteredWords && filteredWords.length > 0 ? filteredWords : undefined,
+    );
     navigateToTab('practice');
   };
 
@@ -470,7 +513,8 @@ function AppContent() {
               <div className="flex items-start sm:items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5 sm:mt-0" />
                 <span>
-                  Cloud sync paused — couldn&apos;t load your saved cloud data. Your progress stays safely saved in this browser and won&apos;t overwrite your cloud backup.
+                  Cloud sync paused — couldn&apos;t load your saved cloud data. Your progress stays
+                  safely saved in this browser and won&apos;t overwrite your cloud backup.
                 </span>
               </div>
               <button
@@ -485,69 +529,71 @@ function AppContent() {
           </div>
         )}
 
-        {activeTab === 'home' && (
-          <HomeView
-            allWords={VOCAB_LIST}
-            progressMap={progressMap}
-            onStartMode={handleStartModeFromDashboard}
-            onNavigateToTab={navigateToTab}
-          />
-        )}
-
-        <Suspense fallback={<ViewFallback />}>
-          {activeTab === 'dashboard' && (
-            <DashboardView
+        <div key={activeTab} className="ui-fade-in">
+          {activeTab === 'home' && (
+            <HomeView
               allWords={VOCAB_LIST}
               progressMap={progressMap}
-              stats={stats}
-              history={history}
               onStartMode={handleStartModeFromDashboard}
               onNavigateToTab={navigateToTab}
-              onOpenSettings={() => setIsSettingsOpen(true)}
             />
           )}
 
-          {activeTab === 'practice' && (
-            <PracticeView
-              allWords={VOCAB_LIST}
-              progressMap={progressMap}
-              onUpdateProgress={handleUpdateProgress}
-              onRecordSession={handleRecordSession}
-              initialMode={practiceMode}
-              initialTier={practiceTier}
-              preselectedWords={preselectedPracticeWords}
-              onNavigateToTab={navigateToTab}
-            />
-          )}
+          <Suspense fallback={<ViewFallback />}>
+            {activeTab === 'dashboard' && (
+              <DashboardView
+                allWords={VOCAB_LIST}
+                progressMap={progressMap}
+                stats={stats}
+                history={history}
+                onStartMode={handleStartModeFromDashboard}
+                onNavigateToTab={navigateToTab}
+                onOpenSettings={() => setIsSettingsOpen(true)}
+              />
+            )}
 
-          {activeTab === 'incorrect' && (
-            <SavedIncorrectView
-              progressMap={progressMap}
-              allWords={VOCAB_LIST}
-              onStartIncorrectDrill={handleStartIncorrectDrill}
-              onPracticeSingleWord={handlePracticeSingleWord}
-              onSelectWordDetail={(word) => setSelectedWordForModal(word)}
-            />
-          )}
+            {activeTab === 'practice' && (
+              <PracticeView
+                allWords={VOCAB_LIST}
+                progressMap={progressMap}
+                onUpdateProgress={handleUpdateProgress}
+                onRecordSession={handleRecordSession}
+                initialMode={practiceMode}
+                initialTier={practiceTier}
+                preselectedWords={preselectedPracticeWords}
+                onNavigateToTab={navigateToTab}
+              />
+            )}
 
-          {activeTab === 'directory' && (
-            <VocabDirectoryView
-              allWords={VOCAB_LIST}
-              progressMap={progressMap}
-              initialSearchQuery={initialDirectoryQuery}
-              onSelectWord={(word) => setSelectedWordForModal(word)}
-              onPracticeWord={handlePracticeSingleWord}
-            />
-          )}
+            {activeTab === 'incorrect' && (
+              <SavedIncorrectView
+                progressMap={progressMap}
+                allWords={VOCAB_LIST}
+                onStartIncorrectDrill={handleStartIncorrectDrill}
+                onPracticeSingleWord={handlePracticeSingleWord}
+                onSelectWordDetail={(word) => setSelectedWordForModal(word)}
+              />
+            )}
 
-          {activeTab === 'privacy' && (
-            <PrivacyPolicyView
-              onBack={() => navigateToTab('home')}
-              analyticsConsented={privacyConsent?.analytics === true}
-              onUpdateAnalyticsConsent={handleUpdateAnalyticsConsent}
-            />
-          )}
-        </Suspense>
+            {activeTab === 'directory' && (
+              <VocabDirectoryView
+                allWords={VOCAB_LIST}
+                progressMap={progressMap}
+                initialSearchQuery={initialDirectoryQuery}
+                onSelectWord={(word) => setSelectedWordForModal(word)}
+                onPracticeWord={handlePracticeSingleWord}
+              />
+            )}
+
+            {activeTab === 'privacy' && (
+              <PrivacyPolicyView
+                onBack={() => navigateToTab('home')}
+                analyticsConsented={privacyConsent?.analytics === true}
+                onUpdateAnalyticsConsent={handleUpdateAnalyticsConsent}
+              />
+            )}
+          </Suspense>
+        </div>
       </main>
 
       {/* Opt-In Privacy Consent Banner (Analytics off until accepted) */}
@@ -560,10 +606,7 @@ function AppContent() {
       )}
 
       {/* Global Footer with Privacy Policy */}
-      <Footer
-        onNavigate={navigateToTab}
-        onStartMode={handleStartModeFromDashboard}
-      />
+      <Footer onNavigate={navigateToTab} onStartMode={handleStartModeFromDashboard} />
 
       {/* Lazy-mounted Modals */}
       <Suspense fallback={null}>
@@ -578,7 +621,6 @@ function AppContent() {
 
         {isSettingsOpen && (
           <SettingsModal
-            isOpen={isSettingsOpen}
             onClose={() => setIsSettingsOpen(false)}
             stats={stats}
             onUpdateStats={handleUpdateStats}
@@ -592,7 +634,6 @@ function AppContent() {
 
         {isAuthOpen && (
           <AuthModal
-            isOpen={isAuthOpen}
             onClose={() => setIsAuthOpen(false)}
             defaultMode={authMode}
             onOpenPrivacy={() => navigateToTab('privacy')}

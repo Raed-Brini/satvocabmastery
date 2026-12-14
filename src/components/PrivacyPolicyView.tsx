@@ -48,7 +48,10 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           Last updated: December 13, 2026 · Effective immediately
         </p>
         <p className="text-sm text-slate-700 leading-relaxed pt-2 border-t border-slate-100">
-          Your privacy is fundamental to our mission. <strong>SAT Vocab Mastery</strong> is designed as a local-first, privacy-respecting Digital SAT preparation platform. You can study all 386 words anonymously on your device without creating an account, and optional cloud sync is protected by strict owner-only access controls.
+          Your privacy is fundamental to our mission. <strong>SAT Vocab Mastery</strong> is designed
+          as a local-first, privacy-respecting Digital SAT preparation platform. You can study all
+          386 words anonymously on your device without creating an account, and optional cloud sync
+          is protected by strict owner-only access controls.
         </p>
       </div>
 
@@ -65,11 +68,18 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
             </h2>
           </div>
           <p className="text-sm text-slate-700 leading-relaxed">
-            By default, your vocabulary mastery scores, Leitner spaced-repetition intervals, study streak dates, session history, and saved error deck are stored locally in your browser (<code className="px-1.5 py-0.5 bg-slate-100 text-slate-800 rounded text-xs font-mono">localStorage</code>). When studying as a guest, none of your study data leaves your device.
+            By default, your vocabulary mastery scores, Leitner spaced-repetition intervals, study
+            streak dates, session history, and saved error deck are stored locally in your browser (
+            <code className="px-1.5 py-0.5 bg-slate-100 text-slate-800 rounded text-xs font-mono">
+              localStorage
+            </code>
+            ). When studying as a guest, none of your study data leaves your device.
           </p>
           <div className="bg-emerald-50/70 p-3.5 rounded-xl border border-emerald-200 text-xs text-emerald-950 flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>You retain full control of local data and can reset it anytime in Study Preferences.</span>
+            <span>
+              You retain full control of local data and can reset it anytime in Study Preferences.
+            </span>
           </div>
         </div>
 
@@ -84,13 +94,29 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
             </h2>
           </div>
           <p className="text-sm text-slate-700 leading-relaxed">
-            If you choose to create an optional account to sync progress across devices, we use Google Firebase Authentication and Cloud Firestore to store only your account email, optional display name, bounded vocabulary mastery progress, and up to 50 recent session summaries.
+            If you choose to create an optional account to sync progress across devices, we use
+            Google Firebase Authentication and Cloud Firestore to store only your account email,
+            optional display name, bounded vocabulary mastery progress, and up to 50 recent session
+            summaries.
           </p>
           <ul className="list-disc list-inside text-xs sm:text-sm text-slate-600 space-y-1.5 pl-1">
-            <li><strong>Strict owner-only isolation:</strong> Database security rules prevent any user from listing, reading, or modifying another student&apos;s profile or study records.</li>
-            <li><strong>Shared-device protection:</strong> Signing out clears locally cached study progress from the browser so the next person on a shared computer cannot inherit your session.</li>
-            <li><strong>Self-service deletion:</strong> You can permanently delete your Firebase account and all synced Firestore records at any time inside the Account menu.</li>
-            <li><strong>Minimal data:</strong> We never sell, rent, or share student data with third-party advertisers or data brokers.</li>
+            <li>
+              <strong>Strict owner-only isolation:</strong> Database security rules prevent any user
+              from listing, reading, or modifying another student&apos;s profile or study records.
+            </li>
+            <li>
+              <strong>Shared-device protection:</strong> Signing out clears locally cached study
+              progress from the browser so the next person on a shared computer cannot inherit your
+              session.
+            </li>
+            <li>
+              <strong>Self-service deletion:</strong> You can permanently delete your Firebase
+              account and all synced Firestore records at any time inside the Account menu.
+            </li>
+            <li>
+              <strong>Minimal data:</strong> We never sell, rent, or share student data with
+              third-party advertisers or data brokers.
+            </li>
           </ul>
         </div>
 
@@ -105,13 +131,17 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
             </h2>
           </div>
           <p className="text-sm text-slate-700 leading-relaxed">
-            Optional Firebase Analytics is <strong>disabled by default</strong> and never loads unless you explicitly opt in. Furthermore, all application typography (Plus Jakarta Sans and Newsreader) is self-hosted directly within the app bundle—so loading pages never transmits your IP address to external Google Fonts servers.
+            Optional Firebase Analytics is <strong>disabled by default</strong> and never loads
+            unless you explicitly opt in. Furthermore, all application typography (Plus Jakarta Sans
+            and Newsreader) is self-hosted directly within the app bundle—so loading pages never
+            transmits your IP address to external Google Fonts servers.
           </p>
           {onUpdateAnalyticsConsent && (
             <div className="bg-slate-50 rounded-xl p-3.5 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="text-xs text-slate-700">
                 <span className="font-semibold text-slate-900 block">
-                  Optional Aggregate Analytics: {analyticsConsented ? 'Enabled' : 'Disabled (Essential Only)'}
+                  Optional Aggregate Analytics:{' '}
+                  {analyticsConsented ? 'Enabled' : 'Disabled (Essential Only)'}
                 </span>
                 <span>You can change or withdraw your analytics preference at any time.</span>
               </div>
@@ -141,7 +171,9 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
             </h2>
           </div>
           <p className="text-sm text-slate-700 leading-relaxed">
-            SAT Vocab Mastery does not collect phone numbers, use SMS authentication, or send SMS/text messages. No automated or marketing texts are ever sent without explicit, verifiable prior opt-in consent.
+            SAT Vocab Mastery does not collect phone numbers, use SMS authentication, or send
+            SMS/text messages. No automated or marketing texts are ever sent without explicit,
+            verifiable prior opt-in consent.
           </p>
         </div>
 
@@ -156,7 +188,11 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
             </h2>
           </div>
           <p className="text-sm text-slate-700 leading-relaxed">
-            This platform is built for high school students preparing for the SAT. We do not knowingly collect personal information from children under 13 (or under 16 where applicable without parent/guardian consent). Learners under 13 should not create an account and can freely use every study mode, glossary card, and local progress tracker without providing any personal data.
+            This platform is built for high school students preparing for the SAT. We do not
+            knowingly collect personal information from children under 13 (or under 16 where
+            applicable without parent/guardian consent). Learners under 13 should not create an
+            account and can freely use every study mode, glossary card, and local progress tracker
+            without providing any personal data.
           </p>
         </div>
 
@@ -171,15 +207,21 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
             </h2>
           </div>
           <p className="text-sm text-slate-700 leading-relaxed">
-            Essential browser storage is used strictly for your study state (daily question target, Leitner review levels, and consent choice). We never use advertising cookies or cross-site remarketing trackers.
+            Essential browser storage is used strictly for your study state (daily question target,
+            Leitner review levels, and consent choice). We never use advertising cookies or
+            cross-site remarketing trackers.
           </p>
         </div>
 
         {/* Section 7: Contact Information */}
         <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 space-y-2 text-xs sm:text-sm text-slate-600">
-          <h3 className="font-bold text-slate-900 text-sm">Questions, Data Access, or Deletion Requests?</h3>
+          <h3 className="font-bold text-slate-900 text-sm">
+            Questions, Data Access, or Deletion Requests?
+          </h3>
           <p>
-            If you have any questions about our privacy practices or want assistance with data deletion, please contact us at <code className="text-brand-800 font-mono">support@satvocabmastery.com</code>.
+            If you have any questions about our privacy practices or want assistance with data
+            deletion, please contact us at{' '}
+            <code className="text-brand-800 font-mono">support@satvocabmastery.com</code>.
           </p>
         </div>
       </div>

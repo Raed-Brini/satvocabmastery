@@ -2,7 +2,8 @@ import type { VocabWord } from '../data/vocabList.ts';
 import { selectNextWordsQueue, type WordProgress } from './srsEngine.ts';
 import { generateQuestion, type QuestionItem, type QuestionType } from './questionGenerator.ts';
 
-export type PracticeMode = 'adaptive' | 'completion' | 'context' | 'mixed' | 'incorrect' | 'quick-quiz';
+export type PracticeMode =
+  'adaptive' | 'completion' | 'context' | 'mixed' | 'incorrect' | 'quick-quiz';
 export type TierFilter = 'all' | 'high' | 'medium' | 'hard';
 
 export const QUICK_QUIZ_LENGTH = 5;
@@ -13,7 +14,7 @@ export function selectSessionWords(
   progressMap: Record<string, WordProgress>,
   mode: PracticeMode,
   tier: TierFilter,
-  questionCount: number
+  questionCount: number,
 ): VocabWord[] {
   const count = mode === 'quick-quiz' ? QUICK_QUIZ_LENGTH : questionCount;
   let pool: VocabWord[];
@@ -34,7 +35,7 @@ export function selectSessionWords(
 export function getQuestionTypeForMode(
   mode: PracticeMode,
   index: number,
-  random: () => number = Math.random
+  random: () => number = Math.random,
 ): QuestionType {
   if (mode === 'context') return 'words-in-context';
   if (mode === 'completion') return 'sentence-completion';
@@ -49,9 +50,14 @@ export function buildSessionQuestions(
   words: VocabWord[],
   mode: PracticeMode,
   progressMap: Record<string, WordProgress>,
-  allWords: VocabWord[]
+  allWords: VocabWord[],
 ): QuestionItem[] {
   return words.map((word, i) =>
-    generateQuestion(word, getQuestionTypeForMode(mode, i), progressMap[word.id]?.lastSentenceIndex, allWords)
+    generateQuestion(
+      word,
+      getQuestionTypeForMode(mode, i),
+      progressMap[word.id]?.lastSentenceIndex,
+      allWords,
+    ),
   );
 }

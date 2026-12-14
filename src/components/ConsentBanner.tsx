@@ -15,7 +15,7 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
   return (
     <aside
       aria-label="Privacy and analytics preferences"
-      className="fixed bottom-16 xl:bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-md z-40 bg-white border border-slate-200 shadow-lg rounded-2xl p-4 space-y-3"
+      className="fixed bottom-16 xl:bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-md z-40 bg-white border border-slate-200 shadow-lg rounded-2xl p-4 space-y-3 ui-dialog"
     >
       <div className="flex items-start gap-2.5">
         <div className="w-8 h-8 rounded-lg bg-brand-50 border border-brand-200/70 text-brand-700 flex items-center justify-center shrink-0">
@@ -24,7 +24,8 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
         <div className="text-xs text-slate-600 leading-relaxed space-y-1">
           <p className="font-semibold text-slate-900">Your Privacy &amp; Study Data</p>
           <p>
-            Study progress stays locally in your browser by default. Optional analytics remain off unless you opt in.{' '}
+            Study progress stays locally in your browser by default. Optional analytics remain off
+            unless you opt in.{' '}
             <button
               type="button"
               onClick={onOpenPrivacy}

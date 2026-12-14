@@ -1,13 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VOCAB_LIST, VocabWord } from '../data/vocabList.ts';
-import { generateQuestion, getDistractorWords, shuffle, hasSimilarDefinitionLength } from './questionGenerator.ts';
+import {
+  generateQuestion,
+  getDistractorWords,
+  shuffle,
+  hasSimilarDefinitionLength,
+} from './questionGenerator.ts';
 import { getPracticeKeyAction } from './practiceKeys.ts';
 import { getSpokenFormForWord, pickBestVoice, getSpeakableBlankedSentence } from './speech.ts';
 import { buildWeeklyChartData, niceAxisMax } from './weeklyChartData.ts';
-import { getQuestionTypeForMode, selectSessionWords, QUICK_QUIZ_LENGTH } from './practiceSession.ts';
+import {
+  getQuestionTypeForMode,
+  selectSessionWords,
+  QUICK_QUIZ_LENGTH,
+} from './practiceSession.ts';
 import { getAuthErrorMessage, getDeleteAccountErrorMessage } from './authErrors.ts';
-import { sanitizeHistoryForCloud, sanitizeStatsForCloud, sanitizeDisplayName, sanitizeSafePhotoUrl } from './cloudSanitize.ts';
+import {
+  sanitizeHistoryForCloud,
+  sanitizeStatsForCloud,
+  sanitizeDisplayName,
+  sanitizeSafePhotoUrl,
+} from './cloudSanitize.ts';
 import { createFreshUserStats } from './srsEngine.ts';
 
 /** Small deterministic PRNG so statistical tests never flake. */
@@ -44,11 +58,17 @@ test('generated questions spread the correct answer evenly across A–D', () => 
   const counts: Record<string, number> = { A: 0, B: 0, C: 0, D: 0 };
   const runs = 4000;
   for (let i = 0; i < runs; i++) {
-    const q = generateQuestion(VOCAB_LIST[i % VOCAB_LIST.length], i % 2 ? 'sentence-completion' : 'words-in-context');
+    const q = generateQuestion(
+      VOCAB_LIST[i % VOCAB_LIST.length],
+      i % 2 ? 'sentence-completion' : 'words-in-context',
+    );
     counts[q.correctOptionId]++;
   }
   for (const letter of ['A', 'B', 'C', 'D']) {
-    assert.ok(counts[letter] / runs > 0.2, `${letter} is correct ${(counts[letter] / runs) * 100}% of the time`);
+    assert.ok(
+      counts[letter] / runs > 0.2,
+      `${letter} is correct ${(counts[letter] / runs) * 100}% of the time`,
+    );
   }
 });
 
@@ -57,9 +77,14 @@ test('distractors: same part of speech, and same tier whenever enough exist', ()
     const picks = getDistractorWords(word, VOCAB_LIST, { random: seededRandom(7) });
     assert.equal(picks.length, 3, word.word);
     for (const p of picks) assert.equal(p.pos, word.pos, `${word.word} -> ${p.word}`);
-    const sameTierPool = VOCAB_LIST.filter((w) => w.id !== word.id && w.pos === word.pos && w.tier === word.tier);
+    const sameTierPool = VOCAB_LIST.filter(
+      (w) => w.id !== word.id && w.pos === word.pos && w.tier === word.tier,
+    );
     if (sameTierPool.length >= 12) {
-      assert.ok(picks.every((p) => p.tier === word.tier), `${word.word} should get ${word.tier}-tier distractors`);
+      assert.ok(
+        picks.every((p) => p.tier === word.tier),
+        `${word.word} should get ${word.tier}-tier distractors`,
+      );
     }
   }
 });
@@ -75,14 +100,20 @@ test('distractors: a hard word falls back to medium before high', () => {
     { ...hardNoun, id: 'h2', word: 'Htwo', tier: 'high', definition: 'echo unit' },
   ];
   const picks = getDistractorWords(hardNoun, pool, { random: seededRandom(3) });
-  assert.deepEqual(picks.map((p) => p.tier), ['medium', 'medium', 'medium']);
+  assert.deepEqual(
+    picks.map((p) => p.tier),
+    ['medium', 'medium', 'medium'],
+  );
 });
 
 test('words-in-context: wrong definitions are usually about as long as the right one', () => {
   let similar = 0;
   let total = 0;
   for (const word of VOCAB_LIST) {
-    const picks = getDistractorWords(word, VOCAB_LIST, { matchDefinitionLength: true, random: seededRandom(11) });
+    const picks = getDistractorWords(word, VOCAB_LIST, {
+      matchDefinitionLength: true,
+      random: seededRandom(11),
+    });
     for (const p of picks) {
       total++;
       if (hasSimilarDefinitionLength(p, word)) similar++;
@@ -110,26 +141,40 @@ test('keys: Enter submits only with a selection, then moves on', () => {
   assert.equal(getPracticeKeyAction({ key: 'Enter' }, before), null);
   assert.deepEqual(getPracticeKeyAction({ key: 'Enter' }, selected), { type: 'submit' });
   assert.deepEqual(getPracticeKeyAction({ key: 'Enter' }, after), { type: 'next' });
-  assert.equal(getPracticeKeyAction({ key: 'b' }, after), null, 'cannot change answer after submitting');
+  assert.equal(
+    getPracticeKeyAction({ key: 'b' }, after),
+    null,
+    'cannot change answer after submitting',
+  );
 });
 
 test('keys: browser shortcuts and key repeat are ignored', () => {
   assert.equal(getPracticeKeyAction({ key: 'd', metaKey: true }, before), null, 'Cmd+D (bookmark)');
   assert.equal(getPracticeKeyAction({ key: 'c', ctrlKey: true }, before), null, 'Ctrl+C (copy)');
   assert.equal(getPracticeKeyAction({ key: 'a', altKey: true }, before), null);
-  assert.equal(getPracticeKeyAction({ key: 'Enter', repeat: true }, after), null, 'held Enter must not skip questions');
+  assert.equal(
+    getPracticeKeyAction({ key: 'Enter', repeat: true }, after),
+    null,
+    'held Enter must not skip questions',
+  );
   assert.equal(getPracticeKeyAction({ key: 'Enter', defaultPrevented: true }, selected), null);
 });
 
 test('keys: typing in a text field or using the nav bar is left alone', () => {
   const fakeEl = (matches: string[]) =>
-    ({ closest: (sel: string) => (matches.some((m) => sel.includes(m)) ? {} : null) }) as unknown as EventTarget;
+    ({
+      closest: (sel: string) => (matches.some((m) => sel.includes(m)) ? {} : null),
+    }) as unknown as EventTarget;
   assert.equal(getPracticeKeyAction({ key: 'a', target: fakeEl(['input']) }, before), null);
-  assert.equal(getPracticeKeyAction({ key: 'Enter', target: fakeEl(['button']) }, after), null, 'nav button outside practice');
+  assert.equal(
+    getPracticeKeyAction({ key: 'Enter', target: fakeEl(['button']) }, after),
+    null,
+    'nav button outside practice',
+  );
   assert.deepEqual(
     getPracticeKeyAction({ key: 'Enter', target: fakeEl(['button', 'data-practice-root']) }, after),
     { type: 'next' },
-    'a focused button inside the practice screen still advances'
+    'a focused button inside the practice screen still advances',
   );
 });
 
@@ -144,7 +189,12 @@ test('speech: words with two pronunciations are said with the meaning taught', (
 
 test('speech: every disambiguated word exists in the glossary with the expected part of speech', () => {
   const expected: Record<string, VocabWord['pos']> = {
-    advocate: 'v.', exploit: 'v.', implement: 'v.', redress: 'v.', articulate: 'adj.', delegate: 'n.',
+    advocate: 'v.',
+    exploit: 'v.',
+    implement: 'v.',
+    redress: 'v.',
+    articulate: 'adj.',
+    delegate: 'n.',
   };
   for (const [word, pos] of Object.entries(expected)) {
     const entry = VOCAB_LIST.find((w) => w.word.toLowerCase() === word);
@@ -186,8 +236,13 @@ test('chart data: buckets the last 7 days and ignores older sessions', () => {
     masteredWords: mastered,
   });
   const { dailyData, summary } = buildWeeklyChartData(
-    [session(0, 10, 8, ['Abate']), session(0, 10, 6, ['Abate', 'Wane']), session(2, 20, 10), session(9, 50, 50)],
-    now
+    [
+      session(0, 10, 8, ['Abate']),
+      session(0, 10, 6, ['Abate', 'Wane']),
+      session(2, 20, 10),
+      session(9, 50, 50),
+    ],
+    now,
   );
   assert.equal(dailyData.length, 7);
   assert.equal(dailyData[6].dayLabel, 'Today');
@@ -225,7 +280,10 @@ test('session: Sentence Completion mode only asks sentence-completion questions'
 });
 
 test('session: quick quiz is always 5 words; tier filter is respected', () => {
-  assert.equal(selectSessionWords(VOCAB_LIST, {}, 'quick-quiz', 'all', 20).length, QUICK_QUIZ_LENGTH);
+  assert.equal(
+    selectSessionWords(VOCAB_LIST, {}, 'quick-quiz', 'all', 20).length,
+    QUICK_QUIZ_LENGTH,
+  );
   const hard = selectSessionWords(VOCAB_LIST, {}, 'adaptive', 'hard', 10);
   assert.equal(hard.length, 10);
   assert.ok(hard.every((w) => w.tier === 'hard'));
@@ -234,21 +292,38 @@ test('session: quick quiz is always 5 words; tier filter is respected', () => {
 // ---------- Account helpers ----------
 
 test('auth errors: Firebase codes become friendly messages', () => {
-  assert.match(getAuthErrorMessage(new Error('Firebase: Error (auth/wrong-password).')), /Incorrect email or password/);
+  assert.match(
+    getAuthErrorMessage(new Error('Firebase: Error (auth/wrong-password).')),
+    /Incorrect email or password/,
+  );
   assert.match(getAuthErrorMessage(new Error('auth/email-already-in-use')), /already exists/);
   assert.equal(getAuthErrorMessage(null), 'Unable to authenticate. Please try again.');
-  assert.match(getDeleteAccountErrorMessage(new Error('auth/requires-recent-login')), /sign out and sign back in/);
+  assert.match(
+    getDeleteAccountErrorMessage(new Error('auth/requires-recent-login')),
+    /sign out and sign back in/,
+  );
   assert.match(getDeleteAccountErrorMessage(undefined), /data remains intact/);
 });
 
 test('cloud sanitize: values are clamped to what firestore.rules accepts', () => {
-  const stats = sanitizeStatsForCloud({ ...createFreshUserStats(), totalAnswered: -5, dailyGoal: 9999, lastActiveDate: 'nope' });
+  const stats = sanitizeStatsForCloud({
+    ...createFreshUserStats(),
+    totalAnswered: -5,
+    dailyGoal: 9999,
+    lastActiveDate: 'nope',
+  });
   assert.equal(stats.totalAnswered, 0);
   assert.equal(stats.dailyGoal, 500);
   assert.equal(stats.lastActiveDate, '');
 
   const longHistory = Array.from({ length: 80 }, (_, i) => ({
-    id: `s${i}`, timestamp: 1, mode: 'x'.repeat(100), total: 9999, correct: 3, incorrectWords: [], masteredWords: [],
+    id: `s${i}`,
+    timestamp: 1,
+    mode: 'x'.repeat(100),
+    total: 9999,
+    correct: 3,
+    incorrectWords: [],
+    masteredWords: [],
   }));
   const history = sanitizeHistoryForCloud(longHistory);
   assert.equal(history.length, 50);

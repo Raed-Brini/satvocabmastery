@@ -36,7 +36,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navLinkClass = (isActive: boolean) =>
     isActive
       ? 'bg-[#0B192C] text-white font-semibold'
-      : 'text-slate-600 hover:text-[#0B192C] hover:bg-slate-100/80 font-medium';
+      : 'text-slate-600 hover:text-[#0B192C] hover:bg-slate-100/80 font-semibold';
 
   return (
     <>
@@ -71,7 +71,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={() => setActiveTab('home')}
                 className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${navLinkClass(
-                  activeTab === 'home'
+                  activeTab === 'home',
                 )}`}
                 title="Home Overview"
               >
@@ -83,7 +83,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={() => setActiveTab('dashboard')}
                 className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${navLinkClass(
-                  activeTab === 'dashboard'
+                  activeTab === 'dashboard',
                 )}`}
                 title="Progress Dashboard"
               >
@@ -95,7 +95,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={() => setActiveTab('practice')}
                 className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${navLinkClass(
-                  activeTab === 'practice'
+                  activeTab === 'practice',
                 )}`}
                 title="Practice SAT Questions"
               >
@@ -107,7 +107,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={() => setActiveTab('incorrect')}
                 className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 relative cursor-pointer ${navLinkClass(
-                  activeTab === 'incorrect'
+                  activeTab === 'incorrect',
                 )}`}
                 title="Saved Incorrect Items Deck"
               >
@@ -116,9 +116,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {incorrectCount > 0 && (
                   <span
                     className={`text-xs font-bold tabular-nums ${
-                      activeTab === 'incorrect'
-                        ? 'text-amber-300'
-                        : 'text-rose-600'
+                      activeTab === 'incorrect' ? 'text-amber-300' : 'text-rose-600'
                     }`}
                   >
                     ({incorrectCount})
@@ -130,7 +128,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={() => setActiveTab('directory')}
                 className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${navLinkClass(
-                  activeTab === 'directory'
+                  activeTab === 'directory',
                 )}`}
                 title="Vocabulary Glossary"
               >
@@ -203,8 +201,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => setActiveTab('home')}
             className={`flex flex-col items-center justify-center h-full min-h-[44px] pb-1 transition-colors relative cursor-pointer ${
               activeTab === 'home'
-                ? 'text-[#0B192C] font-bold'
-                : 'text-slate-500 font-medium hover:text-slate-800'
+                ? 'text-[#0B192C] font-semibold'
+                : 'text-slate-500 font-semibold hover:text-slate-800'
             }`}
           >
             <Home className="w-4.5 h-4.5 mb-0.5" />
@@ -220,8 +218,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => setActiveTab('dashboard')}
             className={`flex flex-col items-center justify-center h-full min-h-[44px] pb-1 transition-colors relative cursor-pointer ${
               activeTab === 'dashboard'
-                ? 'text-[#0B192C] font-bold'
-                : 'text-slate-500 font-medium hover:text-slate-800'
+                ? 'text-[#0B192C] font-semibold'
+                : 'text-slate-500 font-semibold hover:text-slate-800'
             }`}
           >
             <BarChart3 className="w-4.5 h-4.5 mb-0.5" />
@@ -237,8 +235,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => setActiveTab('practice')}
             className={`flex flex-col items-center justify-center h-full min-h-[44px] pb-1 transition-colors relative cursor-pointer ${
               activeTab === 'practice'
-                ? 'text-[#0B192C] font-bold'
-                : 'text-slate-500 font-medium hover:text-slate-800'
+                ? 'text-[#0B192C] font-semibold'
+                : 'text-slate-500 font-semibold hover:text-slate-800'
             }`}
           >
             <BookOpenCheck className="w-4.5 h-4.5 mb-0.5" />
@@ -254,8 +252,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => setActiveTab('incorrect')}
             className={`flex flex-col items-center justify-center h-full min-h-[44px] pb-1 transition-colors relative cursor-pointer ${
               activeTab === 'incorrect'
-                ? 'text-[#0B192C] font-bold'
-                : 'text-slate-500 font-medium hover:text-slate-800'
+                ? 'text-[#0B192C] font-semibold'
+                : 'text-slate-500 font-semibold hover:text-slate-800'
             }`}
           >
             <AlertCircle className="w-4.5 h-4.5 mb-0.5" />
@@ -271,8 +269,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => setActiveTab('directory')}
             className={`flex flex-col items-center justify-center h-full min-h-[44px] pb-1 transition-colors relative cursor-pointer ${
               activeTab === 'directory'
-                ? 'text-[#0B192C] font-bold'
-                : 'text-slate-500 font-medium hover:text-slate-800'
+                ? 'text-[#0B192C] font-semibold'
+                : 'text-slate-500 font-semibold hover:text-slate-800'
             }`}
           >
             <Library className="w-4.5 h-4.5 mb-0.5" />

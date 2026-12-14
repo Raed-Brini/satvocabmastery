@@ -19,9 +19,9 @@ export const firebaseConfig = {
 
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey &&
-    firebaseConfig.authDomain &&
-    firebaseConfig.projectId &&
-    firebaseConfig.appId
+  firebaseConfig.authDomain &&
+  firebaseConfig.projectId &&
+  firebaseConfig.appId,
 );
 
 export interface FirebaseSdkBundle {
@@ -50,9 +50,7 @@ export function loadFirebaseSdk(): Promise<FirebaseSdkBundle | null> {
     ])
       .then(([appMod, authMod, firestoreMod]) => {
         const app =
-          appMod.getApps().length > 0
-            ? appMod.getApp()
-            : appMod.initializeApp(firebaseConfig);
+          appMod.getApps().length > 0 ? appMod.getApp() : appMod.initializeApp(firebaseConfig);
         const auth = authMod.getAuth(app);
         const db = firestoreMod.getFirestore(app);
         return { app, auth, db, authMod, firestoreMod };
@@ -70,7 +68,7 @@ export function loadFirebaseSdk(): Promise<FirebaseSdkBundle | null> {
  * Disabled by default to protect visitor and student privacy.
  */
 export async function syncAnalyticsConsent(
-  consented: boolean = hasAnalyticsConsent()
+  consented: boolean = hasAnalyticsConsent(),
 ): Promise<void> {
   if (typeof window === 'undefined' || !isFirebaseConfigured || !firebaseConfig.measurementId) {
     return;

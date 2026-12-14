@@ -56,7 +56,10 @@ const WeeklySvgChart: React.FC<{
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const plotLeft = view === 'overview' ? MARGIN.left : MARGIN.left + 4;
-  const plotRight = Math.max(plotLeft + 1, width - (view === 'overview' && hasData ? MARGIN.right : 16));
+  const plotRight = Math.max(
+    plotLeft + 1,
+    width - (view === 'overview' && hasData ? MARGIN.right : 16),
+  );
   const plotTop = MARGIN.top;
   const plotBottom = CHART_HEIGHT - MARGIN.bottom;
   const plotWidth = plotRight - plotLeft;
@@ -66,14 +69,17 @@ const WeeklySvgChart: React.FC<{
 
   const showGoalLine = view === 'overview' && hasData && !!dailyGoal && dailyGoal > 0;
   const countMax = niceAxisMax(
-    Math.max(...data.map((d) => Math.max(d.totalQuestions, d.wordsRetired)), showGoalLine ? dailyGoal! : 0),
-    TICKS
+    Math.max(
+      ...data.map((d) => Math.max(d.totalQuestions, d.wordsRetired)),
+      showGoalLine ? dailyGoal! : 0,
+    ),
+    TICKS,
   );
   const yCount = (v: number) => plotBottom - (v / countMax) * plotHeight;
   const yPercent = (v: number) => plotBottom - (v / 100) * plotHeight;
 
   const leftTicks = Array.from({ length: TICKS + 1 }, (_, i) =>
-    view === 'overview' ? (countMax / TICKS) * i : (100 / TICKS) * i
+    view === 'overview' ? (countMax / TICKS) * i : (100 / TICKS) * i,
   );
   const percentTicks = Array.from({ length: TICKS + 1 }, (_, i) => (100 / TICKS) * i);
 
@@ -101,7 +107,11 @@ const WeeklySvgChart: React.FC<{
   };
 
   return (
-    <div ref={containerRef} className="relative w-full h-full" onMouseLeave={() => setActiveIndex(null)}>
+    <div
+      ref={containerRef}
+      className="relative w-full h-full"
+      onMouseLeave={() => setActiveIndex(null)}
+    >
       {width > 0 && (
         <svg
           width={width}
@@ -129,8 +139,23 @@ const WeeklySvgChart: React.FC<{
             const y = view === 'overview' ? yCount(t) : yPercent(t);
             return (
               <g key={`grid-${i}`}>
-                <line x1={plotLeft} x2={plotRight} y1={y} y2={y} stroke={COLORS.grid} strokeDasharray="3 3" />
-                <text x={plotLeft - 8} y={y} dy="0.32em" textAnchor="end" fontSize={11} fill={COLORS.tick} className="tabular-nums">
+                <line
+                  x1={plotLeft}
+                  x2={plotRight}
+                  y1={y}
+                  y2={y}
+                  stroke={COLORS.grid}
+                  strokeDasharray="3 3"
+                />
+                <text
+                  x={plotLeft - 8}
+                  y={y}
+                  dy="0.32em"
+                  textAnchor="end"
+                  fontSize={11}
+                  fill={COLORS.tick}
+                  className="tabular-nums"
+                >
                   {view === 'overview' ? t : `${t}%`}
                 </text>
               </g>
@@ -138,16 +163,31 @@ const WeeklySvgChart: React.FC<{
           })}
 
           {/* Right % axis for the accuracy line in the overview */}
-          {view === 'overview' && hasData &&
+          {view === 'overview' &&
+            hasData &&
             percentTicks.map((t) => (
-              <text key={`pct-${t}`} x={plotRight + 8} y={yPercent(t)} dy="0.32em" fontSize={11} fill={COLORS.tick} className="tabular-nums">
+              <text
+                key={`pct-${t}`}
+                x={plotRight + 8}
+                y={yPercent(t)}
+                dy="0.32em"
+                fontSize={11}
+                fill={COLORS.tick}
+                className="tabular-nums"
+              >
                 {t}%
               </text>
             ))}
 
           {/* Hover highlight */}
           {activeIndex !== null && (
-            <rect x={plotLeft + columnWidth * activeIndex} y={plotTop} width={columnWidth} height={plotHeight} fill={COLORS.hover} />
+            <rect
+              x={plotLeft + columnWidth * activeIndex}
+              y={plotTop}
+              width={columnWidth}
+              height={plotHeight}
+              fill={COLORS.hover}
+            />
           )}
 
           {view === 'overview' &&
@@ -173,7 +213,13 @@ const WeeklySvgChart: React.FC<{
                 strokeWidth={1.5}
                 strokeDasharray="6 4"
               />
-              <text x={plotLeft + 4} y={yCount(dailyGoal!) - 5} fontSize={11} fontWeight={600} fill={COLORS.goal}>
+              <text
+                x={plotLeft + 4}
+                y={yCount(dailyGoal!) - 5}
+                fontSize={11}
+                fontWeight={600}
+                fill={COLORS.goal}
+              >
                 Daily goal: {dailyGoal}
               </text>
             </g>
@@ -181,15 +227,37 @@ const WeeklySvgChart: React.FC<{
 
           {view === 'accuracy' && areaPath && <path d={areaPath} fill="url(#weeklyAccuracyFill)" />}
           {accuracyPoints.length > 1 && (
-            <path d={linePath} fill="none" stroke={COLORS.accuracy} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+            <path
+              d={linePath}
+              fill="none"
+              stroke={COLORS.accuracy}
+              strokeWidth={2.5}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
           )}
           {accuracyPoints.map((p, i) => (
-            <circle key={`dot-${i}`} cx={p.x} cy={p.y} r={view === 'overview' ? 3.5 : 4} fill={COLORS.accuracy} stroke="#ffffff" strokeWidth={2} />
+            <circle
+              key={`dot-${i}`}
+              cx={p.x}
+              cy={p.y}
+              r={view === 'overview' ? 3.5 : 4}
+              fill={COLORS.accuracy}
+              stroke="#ffffff"
+              strokeWidth={2}
+            />
           ))}
 
           {/* X axis labels */}
           {data.map((d, i) => (
-            <text key={`x-${d.dateKey}`} x={columnCenter(i)} y={plotBottom + 18} textAnchor="middle" fontSize={12} fill={COLORS.tick}>
+            <text
+              key={`x-${d.dateKey}`}
+              x={columnCenter(i)}
+              y={plotBottom + 18}
+              textAnchor="middle"
+              fontSize={12}
+              fill={COLORS.tick}
+            >
               {d.dayLabel}
             </text>
           ))}
@@ -220,11 +288,16 @@ const WeeklySvgChart: React.FC<{
         <div
           className="pointer-events-none absolute top-2 z-10 bg-white border border-slate-200 rounded-xl shadow-md p-3 text-xs space-y-1.5 min-w-[175px]"
           style={{
-            left: Math.min(Math.max(columnCenter(activeIndex) + columnWidth / 2 + 4, 0), Math.max(width - 185, 0)),
+            left: Math.min(
+              Math.max(columnCenter(activeIndex) + columnWidth / 2 + 4, 0),
+              Math.max(width - 185, 0),
+            ),
           }}
           role="status"
         >
-          <div className="font-semibold text-slate-900 border-b border-slate-100 pb-1">{active.fullDate}</div>
+          <div className="font-semibold text-slate-900 border-b border-slate-100 pb-1">
+            {active.fullDate}
+          </div>
           {active.sessions === 0 ? (
             <p className="text-slate-500">No sessions completed</p>
           ) : (
@@ -249,7 +322,9 @@ const WeeklySvgChart: React.FC<{
               )}
               <div className="flex items-center justify-between gap-4">
                 <span className="text-slate-500">Accuracy</span>
-                <span className="font-semibold text-brand-700">{active.accuracy !== null ? `${active.accuracy}%` : '—'}</span>
+                <span className="font-semibold text-brand-700">
+                  {active.accuracy !== null ? `${active.accuracy}%` : '—'}
+                </span>
               </div>
               {view === 'accuracy' && (
                 <div className="flex items-center justify-between gap-4">
@@ -304,11 +379,15 @@ export const WeeklyMasteryChart: React.FC<WeeklyMasteryChartProps> = ({
               <span>
                 <strong className="text-slate-900">{summary.weeklyAccuracy}%</strong> avg accuracy
               </span>
-              <span className="text-slate-300" aria-hidden="true">·</span>
+              <span className="text-slate-300" aria-hidden="true">
+                ·
+              </span>
               <span>
                 <strong className="text-slate-900">{summary.totalQuestionsWeek}</strong> Qs
               </span>
-              <span className="text-slate-300" aria-hidden="true">·</span>
+              <span className="text-slate-300" aria-hidden="true">
+                ·
+              </span>
               <span>
                 <strong className="text-emerald-700">{summary.totalRetiredWeek}</strong> retired
               </span>
@@ -353,7 +432,8 @@ export const WeeklyMasteryChart: React.FC<WeeklyMasteryChartProps> = ({
               No practice sessions recorded in the last 7 days
             </p>
             <p className="text-xs text-slate-500 mt-1 max-w-sm">
-              Complete a quick session to track your daily question volume, retired words, and accuracy trend.
+              Complete a quick session to track your daily question volume, retired words, and
+              accuracy trend.
             </p>
             <button
               type="button"

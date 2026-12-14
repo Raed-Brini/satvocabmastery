@@ -1,7 +1,15 @@
-import React, { useState, useMemo} from'react';
-import { AlertCircle, RotateCcw, Volume2, Search, Play, CheckCircle2, ChevronRight} from'lucide-react';
-import { VocabWord} from'../data/vocabList.ts';
-import { WordProgress} from'../utils/srsEngine.ts';
+import React, { useState, useMemo } from 'react';
+import {
+  AlertCircle,
+  RotateCcw,
+  Volume2,
+  Search,
+  Play,
+  CheckCircle2,
+  ChevronRight,
+} from 'lucide-react';
+import { VocabWord } from '../data/vocabList.ts';
+import { WordProgress } from '../utils/srsEngine.ts';
 import { speakWord } from '../utils/speech.ts';
 
 interface SavedIncorrectViewProps {
@@ -20,40 +28,40 @@ export const SavedIncorrectView: React.FC<SavedIncorrectViewProps> = ({
   onSelectWordDetail,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [tierFilter, setTierFilter] = useState<'all' |'high' |'medium' |'hard'>('all');
+  const [tierFilter, setTierFilter] = useState<'all' | 'high' | 'medium' | 'hard'>('all');
 
   const incorrectWordsWithProgress = useMemo(() => {
     return allWords
       .map((w) => ({
         word: w,
         progress: progressMap[w.id],
-}))
+      }))
       .filter((item) => {
         const p = item.progress;
-        return p && (p.status ==='learning' || p.timesIncorrect > 0) && p.status !=='mastered';
-})
+        return p && (p.status === 'learning' || p.timesIncorrect > 0) && p.status !== 'mastered';
+      })
       .sort((a, b) => {
         const errDiff = (b.progress?.timesIncorrect || 0) - (a.progress?.timesIncorrect || 0);
         if (errDiff !== 0) return errDiff;
         return (b.progress?.lastTestedAt || 0) - (a.progress?.lastTestedAt || 0);
-});
-}, [allWords, progressMap]);
+      });
+  }, [allWords, progressMap]);
 
   const filteredItems = useMemo(() => {
-    return incorrectWordsWithProgress.filter(({ word}) => {
+    return incorrectWordsWithProgress.filter(({ word }) => {
       const matchesSearch =
         word.word.toLowerCase().includes(searchTerm.toLowerCase()) ||
         word.definition.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesTier = tierFilter ==='all' || word.tier === tierFilter;
+      const matchesTier = tierFilter === 'all' || word.tier === tierFilter;
       return matchesSearch && matchesTier;
-});
-}, [incorrectWordsWithProgress, searchTerm, tierFilter]);
+    });
+  }, [incorrectWordsWithProgress, searchTerm, tierFilter]);
 
   const tierBadgeStyles = {
-    high:'bg-slate-100 text-slate-700 border-slate-200',
-    medium:'bg-slate-100 text-slate-700 border-slate-200',
-    hard:'bg-slate-200/80 text-slate-800 border-slate-300',
-};
+    high: 'bg-slate-100 text-slate-700 border-slate-200',
+    medium: 'bg-slate-100 text-slate-700 border-slate-200',
+    hard: 'bg-slate-200/80 text-slate-800 border-slate-300',
+  };
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
@@ -65,16 +73,18 @@ export const SavedIncorrectView: React.FC<SavedIncorrectViewProps> = ({
               <AlertCircle className="w-5 h-5 text-brand-700" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Saved Incorrect Items</h1>
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                Saved Incorrect Items
+              </h1>
               <p className="text-xs sm:text-sm text-slate-500">
                 {incorrectWordsWithProgress.length} words currently in your targeted review queue
               </p>
             </div>
           </div>
           <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
-            Per the SAT retention rule, whenever you miss a question, that word is never retired. It stays in this
-            recovery deck and will be re-tested across different sentence contexts until you score 3 consecutive correct
-            answers.
+            Per the SAT retention rule, whenever you miss a question, that word is never retired. It
+            stays in this recovery deck and will be re-tested across different sentence contexts
+            until you score 3 consecutive correct answers.
           </p>
         </div>
 
@@ -103,17 +113,17 @@ export const SavedIncorrectView: React.FC<SavedIncorrectViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-          {(['all','high','medium','hard'] as const).map((t) => (
+          {(['all', 'high', 'medium', 'hard'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTierFilter(t)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer ${
                 tierFilter === t
-                  ?'bg-slate-900 text-white'
-                  :'bg-slate-100 text-slate-600 hover:bg-slate-200'
-}`}
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
             >
-              {t ==='all' ?'All Tiers' : t}
+              {t === 'all' ? 'All Tiers' : t}
             </button>
           ))}
         </div>
@@ -129,14 +139,14 @@ export const SavedIncorrectView: React.FC<SavedIncorrectViewProps> = ({
             <h3 className="text-lg font-bold text-slate-900">No Missed Words in this Filter!</h3>
             <p className="text-sm text-slate-700 mt-1">
               {incorrectWordsWithProgress.length === 0
-                ?"You have a clean sheet! As you practice, any questions you miss will automatically be saved here for spaced reinforcement."
-                :'No words match your search or tier filter.'}
+                ? 'You have a clean sheet! As you practice, any questions you miss will automatically be saved here for spaced reinforcement.'
+                : 'No words match your search or tier filter.'}
             </p>
           </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredItems.map(({ word, progress}) => {
+          {filteredItems.map(({ word, progress }) => {
             const consecutive = progress?.consecutiveCorrect || 0;
             const lastError = progress?.lastErrorContext;
 
@@ -163,10 +173,14 @@ export const SavedIncorrectView: React.FC<SavedIncorrectViewProps> = ({
                       >
                         <Volume2 className="w-4 h-4" />
                       </button>
-                      <span className="text-[11px] italic text-slate-500 font-serif">{word.pos}</span>
+                      <span className="text-[11px] italic text-slate-500 font-serif">
+                        {word.pos}
+                      </span>
                     </div>
 
-                    <span className={`text-[10px] font-medium uppercase tracking-wider px-1.5 py-0.5 rounded-md border ${tierBadgeStyles[word.tier]}`}>
+                    <span
+                      className={`text-[10px] font-medium uppercase tracking-wider px-1.5 py-0.5 rounded-md border ${tierBadgeStyles[word.tier]}`}
+                    >
                       {word.tier}
                     </span>
                   </div>
@@ -176,7 +190,8 @@ export const SavedIncorrectView: React.FC<SavedIncorrectViewProps> = ({
 
                   {word.secondaryDefinition && (
                     <p className="text-xs text-slate-600 mt-1.5 bg-slate-50 px-2 py-1 rounded border border-slate-200">
-                      <strong className="text-slate-800">2nd meaning:</strong> {word.secondaryDefinition}
+                      <strong className="text-slate-800">2nd meaning:</strong>{' '}
+                      {word.secondaryDefinition}
                     </p>
                   )}
 
@@ -185,10 +200,12 @@ export const SavedIncorrectView: React.FC<SavedIncorrectViewProps> = ({
                     <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
                       <span className="flex items-center gap-1 font-semibold text-slate-700">
                         <RotateCcw className="w-3.5 h-3.5 text-brand-700" />
-                        Missed {progress?.timesIncorrect || 1} {progress?.timesIncorrect === 1 ?'time' :'times'}
+                        Missed {progress?.timesIncorrect || 1}{' '}
+                        {progress?.timesIncorrect === 1 ? 'time' : 'times'}
                       </span>
                       <span>
-                        Recovery streak: <strong className="text-slate-800">{consecutive}/3 correct</strong>
+                        Recovery streak:{' '}
+                        <strong className="text-slate-800">{consecutive}/3 correct</strong>
                       </span>
                     </div>
 
@@ -197,11 +214,11 @@ export const SavedIncorrectView: React.FC<SavedIncorrectViewProps> = ({
                       <div
                         className={`h-full transition-all ${
                           consecutive === 1
-                            ?'w-1/3 bg-slate-400'
+                            ? 'w-1/3 bg-slate-400'
                             : consecutive === 2
-                            ?'w-2/3 bg-brand-700'
-                            :'w-0'
-}`}
+                              ? 'w-2/3 bg-brand-700'
+                              : 'w-0'
+                        }`}
                       />
                     </div>
                   </div>
@@ -214,11 +231,15 @@ export const SavedIncorrectView: React.FC<SavedIncorrectViewProps> = ({
                         <span>Last Attempt Error:</span>
                       </div>
                       <div className="text-slate-500 truncate italic">
-"{lastError.questionText}"
+                        "{lastError.questionText}"
                       </div>
                       <div className="flex items-center gap-2 pt-0.5">
-                        <span className="text-rose-600 line-through">Picked: {lastError.userAnswer}</span>
-                        <span className="text-slate-900 font-semibold">Correct: {lastError.correctAnswer}</span>
+                        <span className="text-rose-600 line-through">
+                          Picked: {lastError.userAnswer}
+                        </span>
+                        <span className="text-slate-900 font-semibold">
+                          Correct: {lastError.correctAnswer}
+                        </span>
                       </div>
                     </div>
                   )}
@@ -244,7 +265,7 @@ export const SavedIncorrectView: React.FC<SavedIncorrectViewProps> = ({
                 </div>
               </div>
             );
-})}
+          })}
         </div>
       )}
     </div>

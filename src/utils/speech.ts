@@ -22,7 +22,18 @@ export function getSpokenFormForWord(word: string): string {
 }
 
 /** Voice names that are usually the natural-sounding ones on each platform. */
-const PREFERRED_VOICE_HINTS = ['natural', 'premium', 'enhanced', 'neural', 'google', 'samantha', 'ava', 'allison', 'aria', 'jenny'];
+const PREFERRED_VOICE_HINTS = [
+  'natural',
+  'premium',
+  'enhanced',
+  'neural',
+  'google',
+  'samantha',
+  'ava',
+  'allison',
+  'aria',
+  'jenny',
+];
 
 type VoiceLike = Pick<SpeechSynthesisVoice, 'name' | 'lang' | 'localService' | 'default'>;
 

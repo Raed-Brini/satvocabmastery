@@ -1,20 +1,11 @@
 import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import type { FirebaseApp } from 'firebase/app';
-import {
-  isFirebaseConfigured,
-  loadFirebaseSdk,
-  FirebaseSdkBundle,
-  User,
-} from '../lib/firebase.ts';
+import { isFirebaseConfigured, loadFirebaseSdk, FirebaseSdkBundle, User } from '../lib/firebase.ts';
 import { linkAnalyticsUser, trackStudyEvent } from '../lib/analytics.ts';
 import { WordProgress, UserStats } from '../utils/srsEngine.ts';
 import { TestSessionResult, resetAllData } from '../utils/storage.ts';
 import { validateSignUpPassword } from '../utils/passwordValidation.ts';
-import {
-  canWriteToCloud,
-  executeSafeSignOut,
-  SafeSignOutResult,
-} from '../utils/cloudSyncGuard.ts';
+import { canWriteToCloud, executeSafeSignOut, SafeSignOutResult } from '../utils/cloudSyncGuard.ts';
 import {
   MAX_DISPLAY_NAME_LENGTH,
   MAX_EMAIL_LENGTH,
@@ -72,7 +63,7 @@ interface AuthContextType {
     progress: Record<string, WordProgress>,
     stats: UserStats,
     history?: TestSessionResult[],
-    immediate?: boolean
+    immediate?: boolean,
   ) => Promise<boolean>;
   loadCloudProgress: () => Promise<CloudLoadResult>;
   registerResyncBeforeSignOut: (hook: (() => Promise<boolean>) | null) => void;
@@ -114,7 +105,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     sdk: FirebaseSdkBundle,
     firebaseUser: User,
     extraName?: string,
-    ageConfirmedAt?: string
+    ageConfirmedAt?: string,
   ) => {
     const { db, firestoreMod } = sdk;
     const { doc, getDoc, setDoc, serverTimestamp, increment } = firestoreMod;
@@ -124,11 +115,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const snapshot = await getDoc(userRef);
       const displayName = sanitizeDisplayName(
         extraName || firebaseUser.displayName,
-        firebaseUser.email
+        firebaseUser.email,
       );
-      const email = firebaseUser.email
-        ? firebaseUser.email.slice(0, MAX_EMAIL_LENGTH)
-        : null;
+      const email = firebaseUser.email ? firebaseUser.email.slice(0, MAX_EMAIL_LENGTH) : null;
       const photoURL = sanitizeSafePhotoUrl(firebaseUser.photoURL);
 
       if (!snapshot.exists()) {
@@ -154,7 +143,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
               totalAccounts: increment(1),
               updatedAt: serverTimestamp(),
             },
-            { merge: true }
+            { merge: true },
           );
           try {
             await createBatch.commit();
@@ -172,7 +161,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         const existingData = snapshot.data() as UserProfile;
         const mergedDisplayName = sanitizeDisplayName(
           extraName || firebaseUser.displayName || existingData.displayName,
-          email
+          email,
         );
         await setDoc(
           userRef,
@@ -186,7 +175,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
               ? { ageConfirmedAt: ageConfirmedAt.slice(0, 64) }
               : {}),
           },
-          { merge: true }
+          { merge: true },
         );
         setProfile({ ...existingData, displayName: mergedDisplayName, email });
       }
@@ -205,10 +194,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     sdk: FirebaseSdkBundle,
     firebaseUser: User,
     extraName?: string,
-    ageConfirmedAt?: string
+    ageConfirmedAt?: string,
   ): Promise<void> => {
     const next = syncUserQueueRef.current.then(() =>
-      runSyncUserDoc(sdk, firebaseUser, extraName, ageConfirmedAt)
+      runSyncUserDoc(sdk, firebaseUser, extraName, ageConfirmedAt),
     );
     syncUserQueueRef.current = next.catch(() => {});
     return next;
@@ -331,7 +320,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     uid: string,
     progress: Record<string, WordProgress>,
     stats: UserStats,
-    history: TestSessionResult[] = []
+    history: TestSessionResult[] = [],
   ): Promise<boolean> => {
     // Hard guard: never overwrite cloud progress unless cloud load succeeded for this exact UID
     if (!canWriteToCloud(cloudLoadedUidRef.current, uid)) {
@@ -365,7 +354,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           sessionHistory: cleanHistory,
           updatedAt: firestoreMod.serverTimestamp(),
         },
-        { merge: true }
+        { merge: true },
       );
       lastSerializedPayloadRef.current = serialized;
       if (!pendingPayloadRef.current || pendingPayloadRef.current.serialized === serialized) {
@@ -383,7 +372,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     progress: Record<string, WordProgress>,
     stats: UserStats,
     history: TestSessionResult[] = [],
-    immediate: boolean = false
+    immediate: boolean = false,
   ): Promise<boolean> => {
     const sdk = await ensureSdk();
     const activeUid = sdk?.auth.currentUser?.uid || user?.uid || null;
@@ -454,7 +443,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           cleanProgress: sanitizeProgressForCloud(data.progressMap || {}),
           cleanStats: sanitizeStatsForCloud(data.stats || {}),
           cleanHistory: sanitizeHistoryForCloud(
-            Array.isArray(data.sessionHistory) ? data.sessionHistory : []
+            Array.isArray(data.sessionHistory) ? data.sessionHistory : [],
           ),
         });
         lastSerializedPayloadRef.current = baselineSerialized;
@@ -483,8 +472,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const pending = pendingPayloadRef.current;
     const hasUnsaved = Boolean(
       activeUid &&
-        (pendingWriteTimerRef.current ||
-          (pending && pending.uid === activeUid && pending.serialized !== lastSerializedPayloadRef.current))
+      (pendingWriteTimerRef.current ||
+        (pending &&
+          pending.uid === activeUid &&
+          pending.serialized !== lastSerializedPayloadRef.current)),
     );
 
     if (pendingWriteTimerRef.current) {
@@ -502,7 +493,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           activeUid,
           pending.progress,
           pending.stats,
-          pending.history
+          pending.history,
         );
       },
       retryLoadMergeAndSave: async () => {
@@ -581,9 +572,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
 
     const shouldDecrementMetrics = Boolean(
-      userSnapshotData &&
-        metricsTotalAccounts !== null &&
-        metricsTotalAccounts > 0
+      userSnapshotData && metricsTotalAccounts !== null && metricsTotalAccounts > 0,
     );
 
     // Remove Firestore docs and atomically decrement net totalAccounts (-1) while auth session is still active
