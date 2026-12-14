@@ -1,6 +1,6 @@
-# robots.txt for SAT Vocab Mastery
+# robots.txt for WordHone
 User-agent: *
 Allow: /
 
 # Sitemap location
-Sitemap: https://satvocabmastery.com/sitemap.xml
+Sitemap: https://wordhone.com/sitemap.xml

@@ -20,15 +20,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onStartMode }) => {
           <div className="md:col-span-1 space-y-3">
             <div className="flex items-center gap-2.5">
               <img
-                src="/favicon.svg"
-                alt="SAT Vocab Mastery logo"
+                src={`${import.meta.env.BASE_URL}favicon.svg`}
+                alt="WordHone logo"
                 width={28}
                 height={28}
                 className="w-7 h-7 rounded-md shrink-0"
               />
-              <span className="font-bold text-[#0B192C] text-sm tracking-tight">
-                SAT Vocab Mastery
-              </span>
+              <span className="font-bold text-[#0B192C] text-sm tracking-tight">WordHone</span>
             </div>
             <p className="text-xs text-slate-500 leading-relaxed max-w-xs">
               An open Digital SAT verbal training platform built around Leitner spaced repetition
@@ -174,7 +172,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onStartMode }) => {
         </div>
 
         <div className="pt-6 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
-          <span>© {new Date().getFullYear()} SAT Vocab Mastery · Educational Prep Platform</span>
+          <span>© {new Date().getFullYear()} WordHone · Vocabulary practice for the SAT®</span>
           <span>
             Not affiliated with or endorsed by College Board · SAT® is a trademark of College Board
           </span>

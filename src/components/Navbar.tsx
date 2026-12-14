@@ -51,14 +51,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="flex items-center gap-2 sm:gap-2.5 cursor-pointer shrink-0 text-left"
             >
               <img
-                src="/favicon.svg"
-                alt="SAT Vocab Mastery logo"
+                src={`${import.meta.env.BASE_URL}favicon.svg`}
+                alt="WordHone logo"
                 width={32}
                 height={32}
                 className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg shrink-0"
               />
               <span className="font-bold text-[#0B192C] tracking-tight text-sm sm:text-base whitespace-nowrap">
-                SAT Vocab<span className="hidden sm:inline"> Mastery</span>
+                WordHone
               </span>
             </button>
 

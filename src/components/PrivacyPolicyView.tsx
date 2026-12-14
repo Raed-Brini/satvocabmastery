@@ -48,10 +48,10 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           Last updated: December 13, 2026 · Effective immediately
         </p>
         <p className="text-sm text-slate-700 leading-relaxed pt-2 border-t border-slate-100">
-          Your privacy is fundamental to our mission. <strong>SAT Vocab Mastery</strong> is designed
-          as a local-first, privacy-respecting Digital SAT preparation platform. You can study all
-          386 words anonymously on your device without creating an account, and optional cloud sync
-          is protected by strict owner-only access controls.
+          Your privacy is fundamental to our mission. <strong>WordHone</strong> is designed as a
+          local-first, privacy-respecting Digital SAT preparation platform. You can study all 386
+          words anonymously on your device without creating an account, and optional cloud sync is
+          protected by strict owner-only access controls.
         </p>
       </div>
 
@@ -171,9 +171,9 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
             </h2>
           </div>
           <p className="text-sm text-slate-700 leading-relaxed">
-            SAT Vocab Mastery does not collect phone numbers, use SMS authentication, or send
-            SMS/text messages. No automated or marketing texts are ever sent without explicit,
-            verifiable prior opt-in consent.
+            WordHone does not collect phone numbers, use SMS authentication, or send SMS/text
+            messages. No automated or marketing texts are ever sent without explicit, verifiable
+            prior opt-in consent.
           </p>
         </div>
 
@@ -221,7 +221,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           <p>
             If you have any questions about our privacy practices or want assistance with data
             deletion, please contact us at{' '}
-            <code className="text-brand-800 font-mono">support@satvocabmastery.com</code>.
+            <code className="text-brand-800 font-mono">support@wordhone.com</code>.
           </p>
         </div>
       </div>
