@@ -26,7 +26,7 @@ Adaptive Digital SAT vocabulary practice: sentence completions, words-in-context
 
 ## Getting started
 
-**Prerequisites:** [Bun](https://bun.sh/) (recommended) or Node.js 18+
+**Prerequisites:** [Bun](https://bun.sh/) (recommended) or Node.js 20.19+
 
 ```bash
 # Install dependencies
@@ -37,6 +37,9 @@ bun run dev
 
 # Type-check
 bun run lint
+
+# Run tests
+bun run test
 
 # Production build
 bun run build
@@ -63,7 +66,7 @@ Without these variables, the app still runs fully in guest mode with progress sa
 
 ## Deployment
 
-The site deploys automatically to GitHub Pages via [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) on every push to `main`. Firebase config values are injected at build time from repository variables (**Settings → Secrets and variables → Actions → Variables**).
+The site deploys automatically to GitHub Pages via [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) on every push to `main`, after type-checking and tests pass. Pull requests run the same checks via [`.github/workflows/ci.yml`](./.github/workflows/ci.yml). Firebase config values are injected at build time from repository variables (**Settings → Secrets and variables → Actions → Variables**).
 
 ## Project structure
 
