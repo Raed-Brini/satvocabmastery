@@ -451,11 +451,19 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           pendingPayloadRef.current = null;
           setHasUnsavedCloudChanges(false);
         }
+        // Clean what comes back too: the rules cannot check every nested entry, so never
+        // trust the stored shape when merging it into this device's progress.
+        const isObject = (value: unknown) =>
+          Boolean(value) && typeof value === 'object' && !Array.isArray(value);
         return {
           status: 'found',
-          progress: data.progressMap,
-          stats: data.stats,
-          history: Array.isArray(data.sessionHistory) ? data.sessionHistory : undefined,
+          progress: isObject(data.progressMap)
+            ? sanitizeProgressForCloud(data.progressMap)
+            : undefined,
+          stats: isObject(data.stats) ? sanitizeStatsForCloud(data.stats) : undefined,
+          history: Array.isArray(data.sessionHistory)
+            ? sanitizeHistoryForCloud(data.sessionHistory)
+            : undefined,
         };
       }
       return { status: 'empty' };

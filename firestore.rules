@@ -25,38 +25,51 @@ service cloud.firestore {
       return val == null || (val is string && val.size() <= maxLen);
     }
 
-    function isValidUserProfileCreate(data, userId) {
+    function isValidPhotoUrl(val) {
+      return val == null || (val is string && val.size() <= 500 && val.matches('^https://.*'));
+    }
+
+    function isValidProfileFields(data) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'lastLoginAt'])
         && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'ageConfirmedAt', 'createdAt', 'lastLoginAt'])
-        && data.uid == userId
-        && data.uid == request.auth.uid
         && isValidOptionalString(data.email, 254)
         && data.displayName is string
         && data.displayName.size() >= 1
         && data.displayName.size() <= 80
-        && (!('photoURL' in data) || isValidOptionalString(data.photoURL, 500))
+        && (!('photoURL' in data) || isValidPhotoUrl(data.photoURL))
         && (!('ageConfirmedAt' in data) || (data.ageConfirmedAt is string && data.ageConfirmedAt.size() <= 64))
-        && (!('createdAt' in data) || data.createdAt is timestamp)
-        && data.lastLoginAt is timestamp;
+        && (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time))
+        && data.lastLoginAt is timestamp
+        && data.lastLoginAt <= request.time;
+    }
+
+    function isValidUserProfileCreate(data, userId) {
+      return isValidProfileFields(data)
+        && data.uid == userId
+        && data.uid == request.auth.uid;
     }
 
     function isValidUserProfileUpdate(data, userId) {
-      return data.keys().hasAll(['uid', 'email', 'displayName', 'lastLoginAt'])
-        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'ageConfirmedAt', 'createdAt', 'lastLoginAt'])
+      return isValidProfileFields(data)
         && data.uid == userId
         && data.uid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'lastLoginAt', 'ageConfirmedAt'])
-        && isValidOptionalString(data.email, 254)
-        && data.displayName is string
-        && data.displayName.size() >= 1
-        && data.displayName.size() <= 80
-        && (!('photoURL' in data) || isValidOptionalString(data.photoURL, 500))
-        && (!('ageConfirmedAt' in data) || (data.ageConfirmedAt is string && data.ageConfirmedAt.size() <= 64))
-        && data.lastLoginAt is timestamp;
+        // The 13+ confirmation can be added once but never changed or removed
+        && (!('ageConfirmedAt' in resource.data) || data.get('ageConfirmedAt', null) == resource.data.ageConfirmedAt);
     }
 
     function isValidStats(stats) {
       return stats is map
+        && stats.keys().hasAll([
+          'totalAnswered',
+          'totalCorrect',
+          'totalIncorrect',
+          'currentStreak',
+          'bestStreak',
+          'lastActiveDate',
+          'dailyGoal',
+          'todayCount'
+        ])
         && stats.keys().hasOnly([
           'totalAnswered',
           'totalCorrect',
@@ -74,24 +87,35 @@ service cloud.firestore {
         && stats.bestStreak is int && stats.bestStreak >= 0 && stats.bestStreak <= 10000
         && stats.dailyGoal is int && stats.dailyGoal >= 1 && stats.dailyGoal <= 500
         && stats.todayCount is int && stats.todayCount >= 0 && stats.todayCount <= 10000
-        && stats.lastActiveDate is string && stats.lastActiveDate.size() <= 20;
+        && stats.lastActiveDate is string
+        && stats.lastActiveDate.matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$');
     }
 
-    function isValidSessionHistory(history) {
-      return history is list
-        && history.size() <= 50
-        && (history.size() == 0 || (
-          history[0] is map
-          && history[0].keys().hasAll(['id', 'timestamp', 'mode', 'total', 'correct'])
-          && history[0].id is string
-          && history[0].id.size() >= 1
-          && history[0].id.size() <= 100
-          && history[0].mode is string
-          && history[0].mode.size() <= 40
-          && history[0].timestamp is int
-          && history[0].total is int
-          && history[0].correct is int
-        ));
+    // One finished study session, as written by sanitizeHistoryForCloud().
+    // Reading a missing field is an error, which denies the write, so required
+    // fields need no separate hasAll() check (keeps this within the rules' check budget).
+    function isValidHistoryEntry(entry) {
+      return entry.keys().hasOnly(['id', 'timestamp', 'mode', 'total', 'correct', 'incorrectWords', 'masteredWords'])
+        && entry.id is string && entry.id.size() >= 1 && entry.id.size() <= 100
+        && entry.timestamp is int
+        && entry.mode is string && entry.mode.size() <= 40
+        && entry.total is int && entry.total >= 0 && entry.total <= 500
+        && entry.correct is int && entry.correct >= 0 && entry.correct <= 500
+        && entry.get('incorrectWords', []) is list && entry.get('incorrectWords', []).size() <= 40
+        && entry.get('masteredWords', []) is list && entry.get('masteredWords', []).size() <= 40;
+    }
+
+    // Firestore rules have no loops and stop after 1,000 checks per write, so only the
+    // 4 newest sessions (where every normal save adds its entry) are checked field by field;
+    // 5 is the most that fits with a full 450-word, 50-session save, so 4 leaves headroom.
+    // The list length is always capped, and the 1 MiB document limit bounds the rest.
+    function isValidSessionHistory(h) {
+      return h is list
+        && h.size() <= 50
+        && (h.size() <= 0 || isValidHistoryEntry(h[0]))
+        && (h.size() <= 1 || isValidHistoryEntry(h[1]))
+        && (h.size() <= 2 || isValidHistoryEntry(h[2]))
+        && (h.size() <= 3 || isValidHistoryEntry(h[3]));
     }
 
     function isValidProgressData(data) {
@@ -101,7 +125,8 @@ service cloud.firestore {
         && data.progressMap.size() <= 450
         && isValidStats(data.stats)
         && (!('sessionHistory' in data) || isValidSessionHistory(data.sessionHistory))
-        && data.updatedAt is timestamp;
+        && data.updatedAt is timestamp
+        && data.updatedAt <= request.time;
     }
 
     function isCreatingOwnProfile() {

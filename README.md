@@ -64,6 +64,19 @@ bun run build
 
 Without these variables, the app still runs fully in guest mode with progress saved locally.
 
+### Firestore security rules
+
+Merging a change to `firestore.rules` does **not** update Firebase; the rules must be deployed by hand:
+
+- **Firebase CLI:** `npx firebase-tools@15 login`, then `npx firebase-tools@15 deploy --only firestore:rules --project <your-project-id>`
+- **Or the console:** Firebase console → Firestore Database → **Rules**, paste the whole file, **Publish**.
+
+To test the rules locally against the Firestore emulator (needs Java 21+):
+
+```bash
+bun run test:rules
+```
+
 ## Deployment
 
 The site deploys automatically to GitHub Pages via [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) on every push to `main`, after type-checking and tests pass. Pull requests run the same checks via [`.github/workflows/ci.yml`](./.github/workflows/ci.yml). Firebase config values are injected at build time from repository variables (**Settings → Secrets and variables → Actions → Variables**).
@@ -78,6 +91,7 @@ src/
   utils/        SRS engine, question generation, storage, cloud sync
 public/         Static assets (favicon, social image, robots.txt, sitemap.xml)
 firestore.rules Firestore security rules
+rules-tests/    Firestore rules tests (run against the emulator)
 ```
 
 ## Disclaimer
