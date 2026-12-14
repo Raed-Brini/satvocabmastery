@@ -1,16 +1,40 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+
+const PROD_ORIGIN = 'https://wordhone.com';
+
+// Until wordhone.com is live, point the link-preview tags (og:image, og:url, twitter:image)
+// at the site's real address so shared links show the preview image. Canonical and
+// structured data keep the wordhone.com address.
+function linkPreviewOrigin(origin: string | undefined): Plugin {
+  return {
+    name: 'link-preview-origin',
+    transformIndexHtml(html) {
+      if (!origin || origin === PROD_ORIGIN) return html;
+      return html.replace(
+        /(<meta\s+(?:property="og:(?:image|image:secure_url|url)"|name="twitter:image")\s+content=")https:\/\/wordhone\.com/g,
+        `$1${origin}`,
+      );
+    },
+  };
+}
 
 export default defineConfig(() => {
   const base =
     process.env.VITE_BASE_PATH ||
     (process.env.GITHUB_ACTIONS === 'true' ? '/satvocabmastery/' : '/');
 
+  const siteOrigin =
+    process.env.VITE_SITE_URL ||
+    (base === '/satvocabmastery/'
+      ? 'https://sat-vocab-mastery.github.io/satvocabmastery'
+      : undefined);
+
   return {
     base,
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), linkPreviewOrigin(siteOrigin)],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
