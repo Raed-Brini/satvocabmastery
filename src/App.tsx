@@ -503,6 +503,7 @@ function AppContent() {
               history={history}
               onStartMode={handleStartModeFromDashboard}
               onNavigateToTab={navigateToTab}
+              onOpenSettings={() => setIsSettingsOpen(true)}
             />
           )}
 

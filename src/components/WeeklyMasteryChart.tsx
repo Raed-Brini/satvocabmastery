@@ -5,6 +5,8 @@ import { buildWeeklyChartData, DailyChartDatum, niceAxisMax } from '../utils/wee
 
 interface WeeklyMasteryChartProps {
   history: TestSessionResult[];
+  /** Daily question target; drawn as a dashed line in the Activity view */
+  dailyGoal?: number;
   onStartQuickQuiz: () => void;
 }
 
@@ -15,6 +17,7 @@ const COLORS = {
   questionsBar: '#cbd5e1',
   retiredBar: '#059669',
   accuracy: '#0B192C',
+  goal: '#d97706',
 };
 
 const CHART_HEIGHT = 260;
@@ -43,11 +46,12 @@ function describeDay(item: DailyChartDatum): string {
 }
 
 /** Hand-drawn SVG chart: replaces a ~450 kB charting library for one small weekly chart. */
-const WeeklySvgChart: React.FC<{ data: DailyChartDatum[]; view: 'overview' | 'accuracy'; hasData: boolean }> = ({
-  data,
-  view,
-  hasData,
-}) => {
+const WeeklySvgChart: React.FC<{
+  data: DailyChartDatum[];
+  view: 'overview' | 'accuracy';
+  hasData: boolean;
+  dailyGoal?: number;
+}> = ({ data, view, hasData, dailyGoal }) => {
   const [containerRef, width] = useElementWidth<HTMLDivElement>();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
@@ -60,7 +64,11 @@ const WeeklySvgChart: React.FC<{ data: DailyChartDatum[]; view: 'overview' | 'ac
   const columnWidth = plotWidth / data.length;
   const columnCenter = (i: number) => plotLeft + columnWidth * (i + 0.5);
 
-  const countMax = niceAxisMax(Math.max(...data.map((d) => Math.max(d.totalQuestions, d.wordsRetired))), TICKS);
+  const showGoalLine = view === 'overview' && hasData && !!dailyGoal && dailyGoal > 0;
+  const countMax = niceAxisMax(
+    Math.max(...data.map((d) => Math.max(d.totalQuestions, d.wordsRetired)), showGoalLine ? dailyGoal! : 0),
+    TICKS
+  );
   const yCount = (v: number) => plotBottom - (v / countMax) * plotHeight;
   const yPercent = (v: number) => plotBottom - (v / 100) * plotHeight;
 
@@ -153,6 +161,24 @@ const WeeklySvgChart: React.FC<{ data: DailyChartDatum[]; view: 'overview' | 'ac
               );
             })}
 
+          {/* Daily target line */}
+          {showGoalLine && (
+            <g data-testid="daily-goal-line">
+              <line
+                x1={plotLeft}
+                x2={plotRight}
+                y1={yCount(dailyGoal!)}
+                y2={yCount(dailyGoal!)}
+                stroke={COLORS.goal}
+                strokeWidth={1.5}
+                strokeDasharray="6 4"
+              />
+              <text x={plotLeft + 4} y={yCount(dailyGoal!) - 5} fontSize={11} fontWeight={600} fill={COLORS.goal}>
+                Daily goal: {dailyGoal}
+              </text>
+            </g>
+          )}
+
           {view === 'accuracy' && areaPath && <path d={areaPath} fill="url(#weeklyAccuracyFill)" />}
           {accuracyPoints.length > 1 && (
             <path d={linePath} fill="none" stroke={COLORS.accuracy} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
@@ -243,6 +269,7 @@ const WeeklySvgChart: React.FC<{ data: DailyChartDatum[]; view: 'overview' | 'ac
 
 export const WeeklyMasteryChart: React.FC<WeeklyMasteryChartProps> = ({
   history,
+  dailyGoal,
   onStartQuickQuiz,
 }) => {
   const [chartView, setChartView] = useState<'overview' | 'accuracy'>('overview');
@@ -317,7 +344,7 @@ export const WeeklyMasteryChart: React.FC<WeeklyMasteryChartProps> = ({
 
       {/* Chart Canvas */}
       <div className="relative h-[260px] w-full">
-        <WeeklySvgChart data={dailyData} view={chartView} hasData={hasData} />
+        <WeeklySvgChart data={dailyData} view={chartView} hasData={hasData} dailyGoal={dailyGoal} />
 
         {/* Empty-state overlay when no sessions recorded in the past 7 days */}
         {!hasData && (
@@ -356,6 +383,12 @@ export const WeeklyMasteryChart: React.FC<WeeklyMasteryChartProps> = ({
               <span className="w-3 h-0.5 rounded-full bg-[#0B192C]" />
               <span>Accuracy %</span>
             </div>
+            {dailyGoal ? (
+              <div className="flex items-center gap-1.5">
+                <span className="w-3.5 border-t-2 border-dashed border-amber-600" />
+                <span>Daily goal ({dailyGoal} questions)</span>
+              </div>
+            ) : null}
           </>
         ) : (
           <div className="flex items-center gap-1.5">
