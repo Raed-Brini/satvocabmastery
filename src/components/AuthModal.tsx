@@ -19,6 +19,7 @@ import { evaluatePasswordRules, validateSignUpPassword } from '../utils/password
 import { getAuthErrorMessage } from '../utils/authErrors.ts';
 import { AccountPanel } from './AccountPanel.tsx';
 import { AnimatedHeight } from './ui/AnimatedHeight.tsx';
+import { GoogleIcon } from './ui/GoogleIcon.tsx';
 
 type AuthMode = 'signin' | 'signup' | 'reset';
 
@@ -40,8 +41,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onSignedOut,
   onAccountDeleted,
 }) => {
-  const { user, isCloudConfigured, signInWithEmail, signUpWithEmail, sendPasswordReset } =
-    useAuth();
+  const {
+    user,
+    isCloudConfigured,
+    signInWithEmail,
+    signUpWithEmail,
+    sendPasswordReset,
+    signInWithGoogle,
+    pendingGoogleAgeCheck,
+    confirmGoogleAge,
+    cancelGoogleAgeCheck,
+    authRedirectError,
+    clearAuthRedirectError,
+  } = useAuth();
 
   const [mode, setMode] = useState<AuthMode>(defaultMode);
   const [name, setName] = useState('');
@@ -52,6 +64,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [googleSignedIn, setGoogleSignedIn] = useState(false);
+  const [googleAgeAccepted, setGoogleAgeAccepted] = useState(false);
 
   // Client-side rate limit against rapid repeated submissions
   const [failedAttempts, setFailedAttempts] = useState(0);
@@ -69,6 +84,63 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     closeTimerRef.current = window.setTimeout(onClose, 900);
   };
 
+  // Closing the dialog during the 13+ step means "no": the Google sign-in is undone
+  const handleClose = () => {
+    if (pendingGoogleAgeCheck) void cancelGoogleAgeCheck();
+    onClose();
+  };
+
+  // Show a failed Google redirect sign-in once, then forget it
+  useEffect(() => {
+    if (authRedirectError) {
+      setError(authRedirectError);
+      clearAuthRedirectError();
+    }
+  }, [authRedirectError, clearAuthRedirectError]);
+
+  // Google sign-in finished (directly or after the 13+ step): confirm and close
+  useEffect(() => {
+    if (googleSignedIn && user) {
+      setSuccess('Signed in with Google! Your progress is synced.');
+      closeAfterSuccess();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [googleSignedIn, user]);
+
+  const handleGoogle = async () => {
+    if (cooldownRemaining > 0) return;
+    setError(null);
+    setSuccess(null);
+    setIsGoogleLoading(true);
+    try {
+      const outcome = await signInWithGoogle(mode === 'signup' && ageAndPrivacyAccepted);
+      if (outcome === 'signed-in') {
+        setFailedAttempts(0);
+        setGoogleSignedIn(true);
+      }
+      // 'redirecting' leaves the page; 'cancelled' just returns to the form
+      if (outcome !== 'redirecting') setIsGoogleLoading(false);
+    } catch (err) {
+      setError(getAuthErrorMessage(err));
+      setIsGoogleLoading(false);
+    }
+  };
+
+  const handleConfirmGoogleAge = async () => {
+    if (!googleAgeAccepted) return;
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      setGoogleSignedIn(true);
+      await confirmGoogleAge();
+    } catch (err) {
+      setGoogleSignedIn(false);
+      setError(getAuthErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   useEffect(() => {
     if (cooldownRemaining <= 0) return;
     const timer = setInterval(() => {
@@ -83,13 +155,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         if (confirmDeleteAccount) {
           setConfirmDeleteAccount(false);
         } else {
-          onClose();
+          handleClose();
         }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [confirmDeleteAccount, onClose]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [confirmDeleteAccount, onClose, pendingGoogleAgeCheck]);
 
   const switchMode = (nextMode: AuthMode) => {
     if (nextMode === mode) return;
@@ -171,13 +244,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       aria-modal="true"
       aria-labelledby="auth-modal-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleClose();
       }}
     >
       <div
         className="flex min-h-full items-end sm:items-start justify-center p-0 sm:p-3 sm:pt-[max(0.75rem,6vh)]"
         onClick={(e) => {
-          if (e.target === e.currentTarget) onClose();
+          if (e.target === e.currentTarget) handleClose();
         }}
       >
         <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md [@media(max-height:520px)]:max-w-lg w-full max-h-[92dvh] sm:max-h-[calc(100dvh-max(0.75rem,6vh)-0.75rem)] overflow-y-auto overscroll-contain shadow-2xl border border-slate-200/90 relative ui-dialog">
@@ -188,7 +261,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {/* Close Button */}
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               className="absolute top-3 right-3 sm:top-4 sm:right-4 p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors cursor-pointer z-10"
               aria-label="Close account modal"
             >
@@ -208,6 +281,84 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 onSignedOut={onSignedOut}
                 onAccountDeleted={onAccountDeleted}
               />
+            ) : pendingGoogleAgeCheck ? (
+              /* One-time 13+ confirmation for accounts that came from Google */
+              <div className="p-6 sm:p-7 [@media(max-height:520px)]:p-4 [@media(max-height:520px)]:px-5 space-y-5 [@media(max-height:520px)]:space-y-3 ui-fade-in">
+                <div className="space-y-3.5">
+                  <div className="flex items-center gap-2.5 pr-8">
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-2xs shrink-0">
+                      <GoogleIcon className="w-4 h-4" />
+                    </div>
+                    <span className="text-sm font-semibold text-slate-700">WordHone</span>
+                  </div>
+                  <div className="space-y-0.5">
+                    <h2
+                      id="auth-modal-title"
+                      className="text-xl sm:text-2xl [@media(max-height:520px)]:text-lg font-bold text-slate-900 tracking-tight"
+                    >
+                      One more step
+                    </h2>
+                    <p className="text-sm [@media(max-height:520px)]:text-xs text-slate-500 leading-relaxed">
+                      Cloud sync is for ages 13+. Please confirm before we create your account.
+                    </p>
+                  </div>
+                </div>
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="p-3 rounded-xl bg-rose-50 border border-rose-200/90 text-rose-800 text-xs sm:text-sm flex items-start gap-2.5 ui-fade-in"
+                  >
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <span className="leading-snug">{error}</span>
+                  </div>
+                )}
+
+                <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-2">
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={googleAgeAccepted}
+                      onChange={(e) => setGoogleAgeAccepted(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-700 cursor-pointer shrink-0"
+                    />
+                    <span className="text-xs text-slate-700 leading-relaxed">
+                      I confirm I am at least <strong>13 years old</strong> (or have parent/guardian
+                      permission where required) and agree to the <strong>Privacy Policy</strong>.
+                    </span>
+                  </label>
+                  <p className="text-[11px] text-slate-500 pl-6.5">
+                    Under 13? Choose Cancel to keep practicing all 386 SAT words privately on your
+                    device with zero account or data collection.
+                  </p>
+                </div>
+
+                <div className="flex flex-col-reverse sm:flex-row gap-2">
+                  <button
+                    type="button"
+                    onClick={handleClose}
+                    disabled={isSubmitting}
+                    className="w-full min-h-[44px] py-2.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold cursor-pointer disabled:opacity-60"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleConfirmGoogleAge()}
+                    disabled={!googleAgeAccepted || isSubmitting}
+                    className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm transition-all shadow-xs shadow-brand-700/15 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    {isSubmitting ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <>
+                        <span>Continue</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
             ) : (
               /* Clean Email & Password Sign In / Sign Up View */
               <div className="p-6 sm:p-7 [@media(max-height:520px)]:p-4 [@media(max-height:520px)]:px-5 space-y-5 [@media(max-height:520px)]:space-y-3">
@@ -300,6 +451,37 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   >
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                     <span className="leading-snug">{success}</span>
+                  </div>
+                )}
+
+                {/* Continue with Google */}
+                {mode !== 'reset' && (
+                  <div className="space-y-4 [@media(max-height:520px)]:space-y-2.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleGoogle()}
+                      disabled={
+                        isGoogleLoading ||
+                        isSubmitting ||
+                        !isCloudConfigured ||
+                        cooldownRemaining > 0
+                      }
+                      className="w-full min-h-[44px] [@media(max-height:520px)]:min-h-[40px] py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.99]"
+                    >
+                      {isGoogleLoading ? (
+                        <Loader2 className="w-4 h-4 animate-spin text-slate-500" />
+                      ) : (
+                        <GoogleIcon className="w-4.5 h-4.5" />
+                      )}
+                      <span>
+                        {mode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}
+                      </span>
+                    </button>
+                    <div className="flex items-center gap-3" aria-hidden="true">
+                      <span className="h-px flex-1 bg-slate-200" />
+                      <span className="text-xs text-slate-400 font-medium">or use email</span>
+                      <span className="h-px flex-1 bg-slate-200" />
+                    </div>
                   </div>
                 )}
 
@@ -485,6 +667,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     type="submit"
                     disabled={
                       isSubmitting ||
+                      isGoogleLoading ||
                       (mode !== 'reset' && !isCloudConfigured) ||
                       cooldownRemaining > 0
                     }
