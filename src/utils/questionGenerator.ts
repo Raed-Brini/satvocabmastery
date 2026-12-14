@@ -277,10 +277,50 @@ export function highlightWord(sentence: string, word: string): { highlighted: st
 }
 
 /**
+ * Unbiased Fisher–Yates shuffle. (`sort(() => Math.random() - 0.5)` is biased:
+ * it made choice D the correct answer noticeably less often than choice A.)
+ */
+export function shuffle<T>(items: readonly T[], random: () => number = Math.random): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+const TIER_ORDER: VocabWord['tier'][] = ['high', 'medium', 'hard'];
+
+function tierDistance(a: VocabWord['tier'], b: VocabWord['tier']): number {
+  return Math.abs(TIER_ORDER.indexOf(a) - TIER_ORDER.indexOf(b));
+}
+
+/** True when two definitions are similar enough in length that length alone gives nothing away. */
+export function hasSimilarDefinitionLength(a: VocabWord, b: VocabWord): boolean {
+  const ratio = a.definition.length / b.definition.length;
+  return ratio >= 0.6 && ratio <= 1 / 0.6;
+}
+
+export interface DistractorOptions {
+  /** Prefer distractors whose definitions are about as long as the target's (for words-in-context). */
+  matchDefinitionLength?: boolean;
+  random?: () => number;
+}
+
+/**
  * Pick 3 suitable distractors for a word of the same part of speech
  * while strictly excluding synonyms, semantic neighbors, and overlapping definitions.
+ *
+ * Candidates are ranked so wrong answers look as plausible as possible:
+ * same difficulty tier first, then the nearest tier (hard falls back to medium
+ * before high), and optionally definitions of similar length within each tier.
  */
-export function getDistractorWords(targetWord: VocabWord, allWords: VocabWord[] = VOCAB_LIST): VocabWord[] {
+export function getDistractorWords(
+  targetWord: VocabWord,
+  allWords: VocabWord[] = VOCAB_LIST,
+  options: DistractorOptions = {}
+): VocabWord[] {
+  const random = options.random ?? Math.random;
   const samePosSafe = allWords.filter(
     (w) =>
       w.id !== targetWord.id &&
@@ -289,12 +329,21 @@ export function getDistractorWords(targetWord: VocabWord, allWords: VocabWord[] 
       !areSemanticallyTooClose(targetWord, w)
   );
 
-  const sameTierSafe = samePosSafe.filter((w) => w.tier === targetWord.tier);
-  const otherTierSafe = samePosSafe.filter((w) => w.tier !== targetWord.tier);
-
-  const shuffledSameTier = [...sameTierSafe].sort(() => Math.random() - 0.5);
-  const shuffledOtherTier = [...otherTierSafe].sort(() => Math.random() - 0.5);
-  const candidates = [...shuffledSameTier, ...shuffledOtherTier];
+  const candidates: VocabWord[] = [];
+  for (let distance = 0; distance < TIER_ORDER.length; distance++) {
+    const group = shuffle(
+      samePosSafe.filter((w) => tierDistance(w.tier, targetWord.tier) === distance),
+      random
+    );
+    if (options.matchDefinitionLength) {
+      candidates.push(
+        ...group.filter((w) => hasSimilarDefinitionLength(w, targetWord)),
+        ...group.filter((w) => !hasSimilarDefinitionLength(w, targetWord))
+      );
+    } else {
+      candidates.push(...group);
+    }
+  }
 
   // Also avoid choosing two mutually synonymous distractors when plenty of distinct candidates exist
   const picked: VocabWord[] = [];
@@ -331,7 +380,9 @@ export function generateQuestion(
   const sIndex = getNextSentenceIndex(targetWord.sentences.length, lastSentenceIdx);
   const rawSentence = targetWord.sentences[sIndex] || targetWord.sentences[0];
 
-  const distractorWords = getDistractorWords(targetWord, allWords);
+  const distractorWords = getDistractorWords(targetWord, allWords, {
+    matchDefinitionLength: type === 'words-in-context',
+  });
 
   let prompt = '';
   let formattedSentenceHtml = '';
@@ -375,7 +426,7 @@ export function generateQuestion(
   }
 
   // Shuffle options
-  const shuffledOptions = [...optionTexts].sort(() => Math.random() - 0.5);
+  const shuffledOptions = shuffle(optionTexts);
   const letters = ['A', 'B', 'C', 'D'];
   const options: QuestionOption[] = shuffledOptions.map((opt, i) => ({
     id: letters[i],

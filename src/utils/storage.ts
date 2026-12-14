@@ -191,16 +191,3 @@ export function seedSampleData(): { progress: Record<string, WordProgress>; stat
 
   return { progress: map, stats };
 }
-
-/**
- * Text-to-speech for word pronunciation
- */
-export function speakWord(text: string) {
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-US';
-    utterance.rate = 0.9;
-    window.speechSynthesis.speak(utterance);
-  }
-}

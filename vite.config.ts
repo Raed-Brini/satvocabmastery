@@ -42,10 +42,6 @@ export default defineConfig(() => {
                 test: /node_modules\/(@?firebase)\//,
               },
               {
-                name: 'charts-vendor',
-                test: /node_modules\/(recharts|d3-.*|victory-vendor)\//,
-              },
-              {
                 name: 'icons-vendor',
                 test: /node_modules\/lucide-react\//,
               },
