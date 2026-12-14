@@ -217,7 +217,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-brand-700 text-white flex items-center justify-center shadow-2xs shrink-0">
                       <BookOpen className="w-4 h-4" />
                     </div>
-                    <span className="text-sm font-semibold text-slate-700">SAT Vocab Mastery</span>
+                    <span className="text-sm font-semibold text-slate-700">WordHone</span>
                   </div>
 
                   <div className="space-y-0.5">

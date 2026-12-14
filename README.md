@@ -1,6 +1,6 @@
-# SAT Vocab Mastery
+# WordHone
 
-Adaptive Digital SAT vocabulary practice: sentence completions, words-in-context questions, and spaced repetition across a 386-word glossary. Progress is saved locally in the browser and, for signed-in users, synced to the cloud.
+Adaptive vocabulary practice for the Digital SAT®: sentence completions, words-in-context questions, and spaced repetition across a 386-word glossary. Progress is saved locally in the browser and, for signed-in users, synced to the cloud.
 
 **Live site:** [https://sat-vocab-mastery.github.io/satvocabmastery/](https://sat-vocab-mastery.github.io/satvocabmastery/)
 
@@ -82,7 +82,7 @@ firestore.rules Firestore security rules
 
 ## Disclaimer
 
-SAT Vocab Mastery is an independent study tool and is **not affiliated with or endorsed by the College Board**, which administers the SAT.
+WordHone is an independent study tool and is **not affiliated with or endorsed by the College Board**, which administers the SAT.
 
 ## License
 

@@ -119,7 +119,7 @@ function readInitialUrlState(): { tab: ActiveTab; directoryQuery: string } {
 
 const TAB_SEO_META: Record<ActiveTab, { title: string; description: string }> = {
   home: {
-    title: 'SAT Vocab Mastery – Adaptive SAT Prep & Spaced Repetition',
+    title: 'WordHone – SAT® Vocabulary Practice with Spaced Repetition',
     description:
       'Master 386 Digital SAT vocabulary words with adaptive spaced repetition, sentence completions, words-in-context drills, and daily study streaks.',
   },
@@ -134,7 +134,7 @@ const TAB_SEO_META: Record<ActiveTab, { title: string; description: string }> = 
       'Practice Digital SAT vocabulary with adaptive queues, timed 2-minute daily sprints, sentence completion questions, and context clue analysis.',
   },
   incorrect: {
-    title: 'Saved Errors Review Deck – SAT Vocab Mastery',
+    title: 'Saved Errors Review Deck – WordHone',
     description:
       'Review and drill your missed SAT vocabulary words across fresh academic sentences until you achieve three consecutive correct answers.',
   },
@@ -144,9 +144,9 @@ const TAB_SEO_META: Record<ActiveTab, { title: string; description: string }> = 
       'Search and filter all 386 curated Digital SAT vocabulary words by word, definition, or example sentence across frequency tiers.',
   },
   privacy: {
-    title: 'Privacy Policy – SAT Vocab Mastery',
+    title: 'Privacy Policy – WordHone',
     description:
-      'Learn how SAT Vocab Mastery protects your study progress, account data, and privacy across local storage and cloud sync.',
+      'Learn how WordHone protects your study progress, account data, and privacy across local storage and cloud sync.',
   },
 };
 
