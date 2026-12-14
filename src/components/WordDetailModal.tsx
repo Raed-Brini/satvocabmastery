@@ -2,7 +2,7 @@ import React from'react';
 import { X, Volume2, Play, BookOpen} from'lucide-react';
 import { VocabWord} from'../data/vocabList.ts';
 import { WordProgress} from'../utils/srsEngine.ts';
-import { speakWord} from'../utils/storage.ts';
+import { speakWord } from '../utils/speech.ts';
 
 interface WordDetailModalProps {
   word: VocabWord | null;

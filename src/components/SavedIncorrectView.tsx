@@ -2,7 +2,7 @@ import React, { useState, useMemo} from'react';
 import { AlertCircle, RotateCcw, Volume2, Search, Play, CheckCircle2, ChevronRight} from'lucide-react';
 import { VocabWord} from'../data/vocabList.ts';
 import { WordProgress} from'../utils/srsEngine.ts';
-import { speakWord} from'../utils/storage.ts';
+import { speakWord } from '../utils/speech.ts';
 
 interface SavedIncorrectViewProps {
   progressMap: Record<string, WordProgress>;

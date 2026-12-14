@@ -1,42 +1,245 @@
-import React, { useMemo, useState } from 'react';
-import {
-  ResponsiveContainer,
-  ComposedChart,
-  AreaChart,
-  Area,
-  Bar,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-} from 'recharts';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { TrendingUp, Clock } from 'lucide-react';
 import { TestSessionResult } from '../utils/storage.ts';
+import { buildWeeklyChartData, DailyChartDatum, niceAxisMax } from '../utils/weeklyChartData.ts';
 
 interface WeeklyMasteryChartProps {
   history: TestSessionResult[];
   onStartQuickQuiz: () => void;
 }
 
-interface DailyChartDatum {
-  dateKey: string;
-  dayLabel: string;
-  fullDate: string;
-  sessions: number;
-  totalQuestions: number;
-  correctAnswers: number;
-  wordsRetired: number;
-  accuracy: number | null;
+const COLORS = {
+  grid: '#e2e8f0',
+  tick: '#64748b',
+  hover: 'rgba(11, 25, 44, 0.04)',
+  questionsBar: '#cbd5e1',
+  retiredBar: '#059669',
+  accuracy: '#0B192C',
+};
+
+const CHART_HEIGHT = 260;
+const MARGIN = { top: 12, right: 44, bottom: 28, left: 36 };
+const TICKS = 4;
+
+/** Width of an element, kept up to date as it resizes. */
+function useElementWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setWidth(el.clientWidth);
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width];
 }
 
-function getLocalDateKey(timestamp: number): string {
-  const d = new Date(timestamp);
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+function describeDay(item: DailyChartDatum): string {
+  if (item.sessions === 0) return `${item.fullDate}: no sessions completed`;
+  return `${item.fullDate}: ${item.sessions} session${item.sessions === 1 ? '' : 's'}, ${item.correctAnswers} of ${item.totalQuestions} correct (${item.accuracy}%), ${item.wordsRetired} word${item.wordsRetired === 1 ? '' : 's'} retired`;
 }
+
+/** Hand-drawn SVG chart: replaces a ~450 kB charting library for one small weekly chart. */
+const WeeklySvgChart: React.FC<{ data: DailyChartDatum[]; view: 'overview' | 'accuracy'; hasData: boolean }> = ({
+  data,
+  view,
+  hasData,
+}) => {
+  const [containerRef, width] = useElementWidth<HTMLDivElement>();
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+  const plotLeft = view === 'overview' ? MARGIN.left : MARGIN.left + 4;
+  const plotRight = Math.max(plotLeft + 1, width - (view === 'overview' && hasData ? MARGIN.right : 16));
+  const plotTop = MARGIN.top;
+  const plotBottom = CHART_HEIGHT - MARGIN.bottom;
+  const plotWidth = plotRight - plotLeft;
+  const plotHeight = plotBottom - plotTop;
+  const columnWidth = plotWidth / data.length;
+  const columnCenter = (i: number) => plotLeft + columnWidth * (i + 0.5);
+
+  const countMax = niceAxisMax(Math.max(...data.map((d) => Math.max(d.totalQuestions, d.wordsRetired))), TICKS);
+  const yCount = (v: number) => plotBottom - (v / countMax) * plotHeight;
+  const yPercent = (v: number) => plotBottom - (v / 100) * plotHeight;
+
+  const leftTicks = Array.from({ length: TICKS + 1 }, (_, i) =>
+    view === 'overview' ? (countMax / TICKS) * i : (100 / TICKS) * i
+  );
+  const percentTicks = Array.from({ length: TICKS + 1 }, (_, i) => (100 / TICKS) * i);
+
+  const accuracyPoints = data
+    .map((d, i) => (d.accuracy === null ? null : { x: columnCenter(i), y: yPercent(d.accuracy) }))
+    .filter((p): p is { x: number; y: number } => p !== null);
+  const linePath = accuracyPoints.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
+  const areaPath =
+    accuracyPoints.length > 1
+      ? `${linePath} L${accuracyPoints[accuracyPoints.length - 1].x},${plotBottom} L${accuracyPoints[0].x},${plotBottom} Z`
+      : '';
+
+  const barWidth = Math.min(28, columnWidth / 3);
+  const barGap = 4;
+  const active = activeIndex !== null ? data[activeIndex] : null;
+
+  const bar = (x: number, value: number, fill: string, key: string) => {
+    if (value <= 0) return null;
+    const top = yCount(value);
+    const h = plotBottom - top;
+    const r = Math.min(6, barWidth / 2, h);
+    // Rounded top corners only
+    const d = `M${x},${plotBottom} V${top + r} Q${x},${top} ${x + r},${top} H${x + barWidth - r} Q${x + barWidth},${top} ${x + barWidth},${top + r} V${plotBottom} Z`;
+    return <path key={key} d={d} fill={fill} />;
+  };
+
+  return (
+    <div ref={containerRef} className="relative w-full h-full" onMouseLeave={() => setActiveIndex(null)}>
+      {width > 0 && (
+        <svg
+          width={width}
+          height={CHART_HEIGHT}
+          role="img"
+          aria-label={
+            view === 'overview'
+              ? 'Bar chart of questions practiced and words retired per day, with a line for daily accuracy'
+              : 'Line chart of daily accuracy percentage over the last 7 days'
+          }
+          className="block overflow-visible"
+          data-testid="weekly-chart-svg"
+        >
+          {view === 'accuracy' && (
+            <defs>
+              <linearGradient id="weeklyAccuracyFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor={COLORS.accuracy} stopOpacity={0.22} />
+                <stop offset="95%" stopColor={COLORS.accuracy} stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
+          )}
+
+          {/* Grid + left axis */}
+          {leftTicks.map((t, i) => {
+            const y = view === 'overview' ? yCount(t) : yPercent(t);
+            return (
+              <g key={`grid-${i}`}>
+                <line x1={plotLeft} x2={plotRight} y1={y} y2={y} stroke={COLORS.grid} strokeDasharray="3 3" />
+                <text x={plotLeft - 8} y={y} dy="0.32em" textAnchor="end" fontSize={11} fill={COLORS.tick} className="tabular-nums">
+                  {view === 'overview' ? t : `${t}%`}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Right % axis for the accuracy line in the overview */}
+          {view === 'overview' && hasData &&
+            percentTicks.map((t) => (
+              <text key={`pct-${t}`} x={plotRight + 8} y={yPercent(t)} dy="0.32em" fontSize={11} fill={COLORS.tick} className="tabular-nums">
+                {t}%
+              </text>
+            ))}
+
+          {/* Hover highlight */}
+          {activeIndex !== null && (
+            <rect x={plotLeft + columnWidth * activeIndex} y={plotTop} width={columnWidth} height={plotHeight} fill={COLORS.hover} />
+          )}
+
+          {view === 'overview' &&
+            data.map((d, i) => {
+              const left = columnCenter(i) - barWidth - barGap / 2;
+              return (
+                <g key={`bars-${d.dateKey}`}>
+                  {bar(left, d.totalQuestions, COLORS.questionsBar, 'q')}
+                  {bar(left + barWidth + barGap, d.wordsRetired, COLORS.retiredBar, 'r')}
+                </g>
+              );
+            })}
+
+          {view === 'accuracy' && areaPath && <path d={areaPath} fill="url(#weeklyAccuracyFill)" />}
+          {accuracyPoints.length > 1 && (
+            <path d={linePath} fill="none" stroke={COLORS.accuracy} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+          )}
+          {accuracyPoints.map((p, i) => (
+            <circle key={`dot-${i}`} cx={p.x} cy={p.y} r={view === 'overview' ? 3.5 : 4} fill={COLORS.accuracy} stroke="#ffffff" strokeWidth={2} />
+          ))}
+
+          {/* X axis labels */}
+          {data.map((d, i) => (
+            <text key={`x-${d.dateKey}`} x={columnCenter(i)} y={plotBottom + 18} textAnchor="middle" fontSize={12} fill={COLORS.tick}>
+              {d.dayLabel}
+            </text>
+          ))}
+
+          {/* Invisible, focusable hit areas: hover or Tab through days for details */}
+          {data.map((d, i) => (
+            <rect
+              key={`hit-${d.dateKey}`}
+              x={plotLeft + columnWidth * i}
+              y={plotTop}
+              width={columnWidth}
+              height={plotHeight + MARGIN.bottom}
+              fill="transparent"
+              tabIndex={hasData ? 0 : -1}
+              role="img"
+              aria-label={describeDay(d)}
+              className="outline-none focus-visible:stroke-brand-500 focus-visible:stroke-2"
+              onMouseEnter={() => setActiveIndex(i)}
+              onFocus={() => setActiveIndex(i)}
+              onBlur={() => setActiveIndex(null)}
+            />
+          ))}
+        </svg>
+      )}
+
+      {/* Tooltip */}
+      {active && activeIndex !== null && hasData && (
+        <div
+          className="pointer-events-none absolute top-2 z-10 bg-white border border-slate-200 rounded-xl shadow-md p-3 text-xs space-y-1.5 min-w-[175px]"
+          style={{
+            left: Math.min(Math.max(columnCenter(activeIndex) + columnWidth / 2 + 4, 0), Math.max(width - 185, 0)),
+          }}
+          role="status"
+        >
+          <div className="font-semibold text-slate-900 border-b border-slate-100 pb-1">{active.fullDate}</div>
+          {active.sessions === 0 ? (
+            <p className="text-slate-500">No sessions completed</p>
+          ) : (
+            <div className="space-y-1 tabular-nums">
+              {view === 'overview' && (
+                <>
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-slate-500">Sessions</span>
+                    <span className="font-semibold text-slate-900">{active.sessions}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-slate-500">Questions</span>
+                    <span className="font-semibold text-slate-900">
+                      {active.correctAnswers} / {active.totalQuestions}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-slate-500">Words retired</span>
+                    <span className="font-semibold text-emerald-700">{active.wordsRetired}</span>
+                  </div>
+                </>
+              )}
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-slate-500">Accuracy</span>
+                <span className="font-semibold text-brand-700">{active.accuracy !== null ? `${active.accuracy}%` : '—'}</span>
+              </div>
+              {view === 'accuracy' && (
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-slate-500">Score</span>
+                  <span className="font-medium text-slate-800">
+                    {active.correctAnswers} / {active.totalQuestions}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const WeeklyMasteryChart: React.FC<WeeklyMasteryChartProps> = ({
   history,
@@ -44,115 +247,7 @@ export const WeeklyMasteryChart: React.FC<WeeklyMasteryChartProps> = ({
 }) => {
   const [chartView, setChartView] = useState<'overview' | 'accuracy'>('overview');
 
-  const chartColors = {
-    grid: '#e2e8f0',
-    tick: '#64748b',
-    cursor: 'rgba(11, 25, 44, 0.04)',
-    questionsBar: '#cbd5e1',
-    retiredBar: '#059669',
-    accuracyStroke: '#0B192C',
-    dotStroke: '#ffffff',
-    areaStop: '#0B192C',
-  };
-
-  const { dailyData, summary } = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const dayBuckets = new Map<
-      string,
-      {
-        sessions: number;
-        totalQuestions: number;
-        correctAnswers: number;
-        retiredSet: Set<string>;
-      }
-    >();
-
-    const days: { dateKey: string; dayLabel: string; fullDate: string }[] = [];
-
-    for (let offset = 6; offset >= 0; offset--) {
-      const d = new Date(today);
-      d.setDate(today.getDate() - offset);
-      const dateKey = getLocalDateKey(d.getTime());
-      const dayLabel =
-        offset === 0
-          ? 'Today'
-          : d.toLocaleDateString(undefined, { weekday: 'short' });
-      const fullDate = d.toLocaleDateString(undefined, {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-      });
-      days.push({ dateKey, dayLabel, fullDate });
-      dayBuckets.set(dateKey, {
-        sessions: 0,
-        totalQuestions: 0,
-        correctAnswers: 0,
-        retiredSet: new Set<string>(),
-      });
-    }
-
-    for (const session of history) {
-      const key = getLocalDateKey(session.timestamp);
-      const bucket = dayBuckets.get(key);
-      if (!bucket) continue;
-      bucket.sessions += 1;
-      bucket.totalQuestions += session.total || 0;
-      bucket.correctAnswers += session.correct || 0;
-      if (Array.isArray(session.masteredWords)) {
-        for (const word of session.masteredWords) {
-          bucket.retiredSet.add(word);
-        }
-      }
-    }
-
-    let totalQuestionsWeek = 0;
-    let totalCorrectWeek = 0;
-    let totalRetiredWeek = 0;
-    let totalSessionsWeek = 0;
-
-    const data: DailyChartDatum[] = days.map(({ dateKey, dayLabel, fullDate }) => {
-      const bucket = dayBuckets.get(dateKey)!;
-      const wordsRetired = bucket.retiredSet.size;
-      const accuracy =
-        bucket.totalQuestions > 0
-          ? Math.round((bucket.correctAnswers / bucket.totalQuestions) * 100)
-          : null;
-
-      totalQuestionsWeek += bucket.totalQuestions;
-      totalCorrectWeek += bucket.correctAnswers;
-      totalRetiredWeek += wordsRetired;
-      totalSessionsWeek += bucket.sessions;
-
-      return {
-        dateKey,
-        dayLabel,
-        fullDate,
-        sessions: bucket.sessions,
-        totalQuestions: bucket.totalQuestions,
-        correctAnswers: bucket.correctAnswers,
-        wordsRetired,
-        accuracy,
-      };
-    });
-
-    const weeklyAccuracy =
-      totalQuestionsWeek > 0
-        ? Math.round((totalCorrectWeek / totalQuestionsWeek) * 100)
-        : 0;
-
-    return {
-      dailyData: data,
-      summary: {
-        totalQuestionsWeek,
-        totalCorrectWeek,
-        totalRetiredWeek,
-        totalSessionsWeek,
-        weeklyAccuracy,
-      },
-    };
-  }, [history]);
+  const { dailyData, summary } = useMemo(() => buildWeeklyChartData(history), [history]);
 
   const hasData = summary.totalQuestionsWeek > 0;
 
@@ -221,173 +316,8 @@ export const WeeklyMasteryChart: React.FC<WeeklyMasteryChartProps> = ({
       </div>
 
       {/* Chart Canvas */}
-      <div className="relative h-[250px] sm:h-[270px] w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          {chartView === 'overview' ? (
-            <ComposedChart
-              data={dailyData}
-              margin={{ top: 10, right: 8, left: -16, bottom: 0 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartColors.grid} />
-              <XAxis
-                dataKey="dayLabel"
-                tick={{ fontSize: 12, fill: chartColors.tick }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                yAxisId="left"
-                allowDecimals={false}
-                tick={{ fontSize: 11, fill: chartColors.tick }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                yAxisId="right"
-                orientation="right"
-                domain={[0, 100]}
-                tickFormatter={(v) => `${v}%`}
-                tick={{ fontSize: 11, fill: chartColors.tick }}
-                axisLine={false}
-                tickLine={false}
-                hide={!hasData}
-              />
-              <Tooltip
-                cursor={{ fill: chartColors.cursor }}
-                content={({ active, payload }) => {
-                  if (!active || !payload || payload.length === 0) return null;
-                  const item = payload[0]?.payload as DailyChartDatum;
-                  return (
-                    <div className="bg-white border border-slate-200 rounded-xl shadow-md p-3 text-xs space-y-1.5 min-w-[175px]">
-                      <div className="font-semibold text-slate-900 border-b border-slate-100 pb-1">
-                        {item.fullDate}
-                      </div>
-                      {item.sessions === 0 ? (
-                        <p className="text-slate-500">No sessions completed</p>
-                      ) : (
-                        <div className="space-y-1 tabular-nums">
-                          <div className="flex items-center justify-between gap-4">
-                            <span className="text-slate-500">Sessions</span>
-                            <span className="font-semibold text-slate-900">{item.sessions}</span>
-                          </div>
-                          <div className="flex items-center justify-between gap-4">
-                            <span className="text-slate-500">Questions</span>
-                            <span className="font-semibold text-slate-900">
-                              {item.correctAnswers} / {item.totalQuestions}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between gap-4">
-                            <span className="text-slate-500">Words retired</span>
-                            <span className="font-semibold text-emerald-700">{item.wordsRetired}</span>
-                          </div>
-                          <div className="flex items-center justify-between gap-4">
-                            <span className="text-slate-500">Accuracy</span>
-                            <span className="font-semibold text-brand-700">
-                              {item.accuracy !== null ? `${item.accuracy}%` : '—'}
-                            </span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                }}
-              />
-              <Bar
-                yAxisId="left"
-                dataKey="totalQuestions"
-                name="Questions practiced"
-                fill={chartColors.questionsBar}
-                radius={[6, 6, 0, 0]}
-                maxBarSize={28}
-              />
-              <Bar
-                yAxisId="left"
-                dataKey="wordsRetired"
-                name="Words retired"
-                fill={chartColors.retiredBar}
-                radius={[6, 6, 0, 0]}
-                maxBarSize={28}
-              />
-              <Line
-                yAxisId="right"
-                type="monotone"
-                dataKey="accuracy"
-                name="Accuracy (%)"
-                stroke={chartColors.accuracyStroke}
-                strokeWidth={2.5}
-                dot={{ r: 3.5, fill: chartColors.accuracyStroke, strokeWidth: 2, stroke: chartColors.dotStroke }}
-                activeDot={{ r: 5 }}
-                connectNulls
-              />
-            </ComposedChart>
-          ) : (
-            <AreaChart
-              data={dailyData}
-              margin={{ top: 10, right: 12, left: -12, bottom: 0 }}
-            >
-              <defs>
-                <linearGradient id="accuracyFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={chartColors.areaStop} stopOpacity={0.22} />
-                  <stop offset="95%" stopColor={chartColors.areaStop} stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartColors.grid} />
-              <XAxis
-                dataKey="dayLabel"
-                tick={{ fontSize: 12, fill: chartColors.tick }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                domain={[0, 100]}
-                tickFormatter={(v) => `${v}%`}
-                tick={{ fontSize: 11, fill: chartColors.tick }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <Tooltip
-                content={({ active, payload }) => {
-                  if (!active || !payload || payload.length === 0) return null;
-                  const item = payload[0]?.payload as DailyChartDatum;
-                  return (
-                    <div className="bg-white border border-slate-200 rounded-xl shadow-md p-3 text-xs space-y-1 min-w-[165px]">
-                      <div className="font-semibold text-slate-900 border-b border-slate-100 pb-1">
-                        {item.fullDate}
-                      </div>
-                      {item.accuracy === null ? (
-                        <p className="text-slate-500">No sessions completed</p>
-                      ) : (
-                        <div className="space-y-1 tabular-nums">
-                          <div className="flex items-center justify-between gap-4">
-                            <span className="text-slate-500">Accuracy</span>
-                            <span className="font-bold text-brand-700">{item.accuracy}%</span>
-                          </div>
-                          <div className="flex items-center justify-between gap-4">
-                            <span className="text-slate-500">Score</span>
-                            <span className="font-medium text-slate-800">
-                              {item.correctAnswers} / {item.totalQuestions}
-                            </span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                }}
-              />
-              <Area
-                type="monotone"
-                dataKey="accuracy"
-                name="Accuracy (%)"
-                stroke={chartColors.accuracyStroke}
-                strokeWidth={2.5}
-                fill="url(#accuracyFill)"
-                dot={{ r: 4, fill: chartColors.accuracyStroke, strokeWidth: 2, stroke: chartColors.dotStroke }}
-                activeDot={{ r: 5.5 }}
-                connectNulls
-              />
-            </AreaChart>
-          )}
-        </ResponsiveContainer>
+      <div className="relative h-[260px] w-full">
+        <WeeklySvgChart data={dailyData} view={chartView} hasData={hasData} />
 
         {/* Empty-state overlay when no sessions recorded in the past 7 days */}
         {!hasData && (

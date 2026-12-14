@@ -21,7 +21,7 @@ Adaptive Digital SAT vocabulary practice: sentence completions, words-in-context
 - [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
 - [Vite 8](https://vite.dev/) with [Tailwind CSS 4](https://tailwindcss.com/)
 - [Firebase](https://firebase.google.com/) (Authentication + Firestore)
-- [Recharts](https://recharts.org/) for the progress dashboard
+- A lightweight hand-drawn SVG chart for the progress dashboard
 - [Motion](https://motion.dev/) for animation, [Lucide](https://lucide.dev/) for icons
 
 ## Getting started

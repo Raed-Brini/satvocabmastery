@@ -11,7 +11,7 @@ import {
 } from'lucide-react';
 import { VocabWord} from'../data/vocabList.ts';
 import { WordProgress} from'../utils/srsEngine.ts';
-import { speakWord} from'../utils/storage.ts';
+import { speakWord } from '../utils/speech.ts';
 
 interface VocabDirectoryViewProps {
   allWords: VocabWord[];
