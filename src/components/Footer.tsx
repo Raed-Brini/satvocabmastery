@@ -1,5 +1,5 @@
 import React from 'react';
-import { Shield } from 'lucide-react';
+import { Mail, Shield } from 'lucide-react';
 import { ActiveTab } from './Navbar.tsx';
 import type { PracticeTier } from './DashboardView.tsx';
 
@@ -32,6 +32,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onStartMode }) => {
               An open Digital SAT verbal training platform built around Leitner spaced repetition
               and authentic academic prose contexts.
             </p>
+            <a
+              href="mailto:support@wordhone.com"
+              className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-[#0B192C] transition-colors"
+            >
+              <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              support@wordhone.com
+            </a>
           </div>
 
           {/* Navigation Column 1: Practice */}
