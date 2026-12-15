@@ -24,6 +24,8 @@ jobs:
       - run: bun run test
       - run: bun run build
         env:
+          # Served from the custom domain wordhone.com, so assets live at the root.
+          VITE_BASE_PATH: /
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
