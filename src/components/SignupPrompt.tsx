@@ -1,0 +1,72 @@
+import React from 'react';
+import { Cloud, Flame, Laptop, ListChecks } from 'lucide-react';
+
+interface SignupPromptProps {
+  missedCount: number;
+  onCreateAccount: () => void;
+  onDismiss: () => void;
+}
+
+/** End-of-session invitation for guests to save their progress with a free account. */
+export const SignupPrompt: React.FC<SignupPromptProps> = ({ missedCount, onCreateAccount, onDismiss }) => {
+  const reasons = [
+    { icon: Flame, text: 'Keep your daily streak and goal progress' },
+    { icon: Laptop, text: 'Practice on your phone and laptop, with progress in sync' },
+    {
+      icon: ListChecks,
+      text:
+        missedCount > 0
+          ? `Keep your list of missed words (${missedCount} from this session)`
+          : 'Keep your list of missed words to review later',
+    },
+  ];
+
+  return (
+    <section
+      aria-label="Create a free account"
+      data-testid="signup-prompt"
+      className="text-left rounded-2xl border border-brand-200 bg-brand-50/60 p-5 sm:p-6 space-y-4"
+    >
+      <div className="flex items-start gap-3">
+        <div className="w-10 h-10 rounded-xl bg-white border border-brand-200 text-brand-700 flex items-center justify-center shrink-0">
+          <Cloud className="w-5 h-5" aria-hidden="true" />
+        </div>
+        <div>
+          <h2 className="text-base sm:text-lg font-bold text-slate-900">
+            Save your progress and streak: create a free account
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+            Right now your progress lives only in this browser. Everything you just did is kept when you sign up.
+          </p>
+        </div>
+      </div>
+
+      <ul className="space-y-1.5">
+        {reasons.map(({ icon: Icon, text }) => (
+          <li key={text} className="flex items-center gap-2 text-sm text-slate-700">
+            <Icon className="w-4 h-4 text-brand-700 shrink-0" aria-hidden="true" />
+            <span>{text}</span>
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+        <button
+          type="button"
+          onClick={onCreateAccount}
+          className="px-5 py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm shadow-sm transition-colors cursor-pointer"
+        >
+          Create free account
+        </button>
+        <button
+          type="button"
+          onClick={onDismiss}
+          className="px-4 py-3 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-white font-semibold text-sm transition-colors cursor-pointer"
+        >
+          Not now
+        </button>
+        <span className="text-2xs sm:text-xs text-slate-500 sm:ml-auto text-center">Free · no ads</span>
+      </div>
+    </section>
+  );
+};

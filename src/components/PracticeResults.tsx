@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertCircle, Award, CheckCircle2, RotateCcw } from 'lucide-react';
 import { VocabWord } from '../data/vocabList.ts';
+import { SignupPrompt } from './SignupPrompt.tsx';
 
 interface PracticeResultsProps {
   correctCount: number;
@@ -10,6 +11,8 @@ interface PracticeResultsProps {
   onRetryIncorrect: () => void;
   onStartAnother: () => void;
   onViewDashboard: () => void;
+  /** Set for guests who haven't dismissed the invitation recently */
+  signupPrompt?: { onCreateAccount: () => void; onDismiss: () => void };
 }
 
 /** Score report shown when a practice session ends. */
@@ -21,6 +24,7 @@ export const PracticeResults: React.FC<PracticeResultsProps> = ({
   onRetryIncorrect,
   onStartAnother,
   onViewDashboard,
+  signupPrompt,
 }) => {
   const accuracy = Math.round((correctCount / totalQuestions) * 100);
 
@@ -76,6 +80,14 @@ export const PracticeResults: React.FC<PracticeResultsProps> = ({
             </span>
           </div>
         </div>
+
+        {signupPrompt && (
+          <SignupPrompt
+            missedCount={incorrectWords.length}
+            onCreateAccount={signupPrompt.onCreateAccount}
+            onDismiss={signupPrompt.onDismiss}
+          />
+        )}
 
         {/* Retention Impact Breakdown */}
         <div className="text-left bg-slate-50 rounded-2xl p-6 border border-slate-200 space-y-4">
