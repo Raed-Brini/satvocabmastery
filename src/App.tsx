@@ -42,7 +42,7 @@ import {
   mergeUserStats,
 } from './utils/syncMerge.ts';
 import { loadPrivacyConsent, savePrivacyConsent, PrivacyConsentState } from './utils/consent.ts';
-import { syncAnalyticsConsent, loadFirebaseSdk } from './lib/firebase.ts';
+import { syncAnalyticsConsent, loadFirebaseSdk, isFirebaseConfigured } from './lib/firebase.ts';
 import { linkAnalyticsUser, trackStudyEvent } from './lib/analytics.ts';
 import { ConsentBanner } from './components/ConsentBanner.tsx';
 
@@ -571,6 +571,14 @@ function AppContent() {
                 initialTier={practiceTier}
                 preselectedWords={preselectedPracticeWords}
                 onNavigateToTab={navigateToTab}
+                onRequestSignUp={
+                  isFirebaseConfigured && !user
+                    ? () => {
+                        setAuthMode('signup');
+                        setIsAuthOpen(true);
+                      }
+                    : undefined
+                }
               />
             )}
 

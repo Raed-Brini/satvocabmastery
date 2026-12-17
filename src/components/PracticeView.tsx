@@ -14,6 +14,11 @@ import { WordProgress, recordAnswer } from '../utils/srsEngine.ts';
 import type { QuestionItem } from '../utils/questionGenerator.ts';
 import { TestSessionResult } from '../utils/storage.ts';
 import { getPracticeKeyAction } from '../utils/practiceKeys.ts';
+import {
+  loadSignupPromptDismissedAt,
+  saveSignupPromptDismissedAt,
+  shouldShowSignupPrompt,
+} from '../utils/signupPrompt.ts';
 import { PracticeResults } from './PracticeResults.tsx';
 import { AnswerOptionCard } from './AnswerOptionCard.tsx';
 import { PracticeSetup } from './PracticeSetup.tsx';
@@ -43,6 +48,8 @@ interface PracticeViewProps {
   initialTier?: TierFilter;
   preselectedWords?: VocabWord[];
   onNavigateToTab: (tab: 'dashboard' | 'incorrect' | 'directory') => void;
+  /** Opens sign-up; when given (guests on a cloud-enabled site), the results screen invites them to save progress */
+  onRequestSignUp?: () => void;
 }
 
 export const PracticeView: React.FC<PracticeViewProps> = ({
@@ -54,6 +61,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   initialTier = 'all',
   preselectedWords,
   onNavigateToTab,
+  onRequestSignUp,
 }) => {
   // Session Configuration State
   const [mode, setMode] = useState<PracticeMode>(initialMode);
@@ -82,6 +90,16 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     incorrectWords: [],
     masteredWords: [],
   });
+
+  // Guest sign-up invitation on the results screen ("Not now" snoozes it for a few days)
+  const [signupPromptDismissed, setSignupPromptDismissed] = useState<boolean>(false);
+  const showSignupPrompt =
+    !signupPromptDismissed &&
+    shouldShowSignupPrompt({
+      isSignedIn: false,
+      isCloudConfigured: true,
+      dismissedAt: isComplete ? loadSignupPromptDismissedAt() : null,
+    });
 
   const submitHandlerRef = useRef<() => void>(() => {});
   const nextHandlerRef = useRef<() => void>(() => {});
@@ -291,6 +309,17 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           scrollViewportToTop();
         }}
         onViewDashboard={() => onNavigateToTab('dashboard')}
+        signupPrompt={
+          onRequestSignUp && showSignupPrompt
+            ? {
+                onCreateAccount: onRequestSignUp,
+                onDismiss: () => {
+                  saveSignupPromptDismissedAt();
+                  setSignupPromptDismissed(true);
+                },
+              }
+            : undefined
+        }
       />
     );
   }
