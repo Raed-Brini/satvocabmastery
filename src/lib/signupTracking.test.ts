@@ -27,3 +27,8 @@ test('sign-up source: ignores unexpected stored values', () => {
   sessionStorage.setItem('sat_vocab_signup_source_v1', 'something-else');
   assert.equal(consumeSignupSource(), 'direct');
 });
+
+test('sign-up source: the locked streak counts as its own source', () => {
+  rememberSignupSource('streak');
+  assert.equal(consumeSignupSource(), 'streak');
+});

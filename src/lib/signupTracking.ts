@@ -7,7 +7,7 @@
 import { loadFirebaseSdk } from './firebase.ts';
 import { trackStudyEvent, type AnalyticsEventParams } from './analytics.ts';
 
-export type SignupPromptPlacement = 'in_session' | 'results' | 'dashboard';
+export type SignupPromptPlacement = 'in_session' | 'results' | 'dashboard' | 'streak';
 export type SignupSource = SignupPromptPlacement | 'direct';
 
 const SOURCE_KEY = 'sat_vocab_signup_source_v1';
@@ -47,7 +47,9 @@ export function consumeSignupSource(): SignupSource {
   try {
     const value = sessionStorage.getItem(SOURCE_KEY);
     sessionStorage.removeItem(SOURCE_KEY);
-    return value === 'in_session' || value === 'results' || value === 'dashboard' ? value : 'direct';
+    return value === 'in_session' || value === 'results' || value === 'dashboard' || value === 'streak'
+      ? value
+      : 'direct';
   } catch {
     return 'direct';
   }

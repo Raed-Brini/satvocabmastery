@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Lock,
   Flame,
   Target,
   CheckCircle2,
@@ -17,6 +18,7 @@ import { WeeklyMasteryChart } from './WeeklyMasteryChart.tsx';
 import { getDailyGoalProgress } from '../utils/dailyGoal.ts';
 import { SignupPrompt } from './SignupPrompt.tsx';
 import { useSignupPromptSnooze } from '../hooks/useSignupPromptSnooze.ts';
+import { trackSignupPromptClicked } from '../lib/signupTracking.ts';
 
 export type PracticeTier = 'all' | 'high' | 'medium' | 'hard';
 
@@ -33,6 +35,8 @@ interface DashboardViewProps {
   onOpenSettings?: () => void;
   /** Set for guests on a site with accounts: shows a small sign-up banner */
   onRequestSignUp?: () => void;
+  /** Guests see a locked streak card that invites them to create an account */
+  isStreakLocked?: boolean;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -44,6 +48,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigateToTab,
   onOpenSettings,
   onRequestSignUp,
+  isStreakLocked = false,
 }) => {
   const signupSnooze = useSignupPromptSnooze();
   const metrics = calculateDashboardMetrics(allWords, progressMap);
@@ -200,7 +205,39 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         aria-label="Study streaks and summary metrics"
         className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5"
       >
-        {/* Card 1: Daily Streak */}
+        {/* Card 1: Daily Streak (locked for guests: an account keeps it) */}
+        {isStreakLocked ? (
+          <div
+            className="bg-white rounded-2xl p-4 sm:p-5 border border-dashed border-slate-300 shadow-2xs flex flex-col justify-between"
+            data-testid="streak-card-locked"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-base sm:text-lg font-bold text-[#0B192C] tracking-tight">
+                {stats.currentStreak > 0
+                  ? `Your ${stats.currentStreak}-day streak is waiting`
+                  : 'Start a daily streak'}
+              </span>
+              <div className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0">
+                <Lock className="w-4 h-4 text-slate-500" aria-hidden="true" />
+              </div>
+            </div>
+            <div className="mt-3 space-y-2">
+              <p className="text-[11px] sm:text-xs text-slate-500">
+                Create a free account to unlock your daily study streak.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  trackSignupPromptClicked('streak');
+                  onRequestSignUp?.();
+                }}
+                className="w-full px-3 py-2 rounded-lg bg-[#0B192C] hover:bg-[#132946] text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Unlock with a free account
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2">
             <span className="text-xl sm:text-2xl font-bold text-[#0B192C] tabular-nums tracking-tight">
@@ -226,6 +263,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
         </div>
+        )}
 
         {/* Card 2: Overall Accuracy */}
         <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs flex flex-col justify-between">

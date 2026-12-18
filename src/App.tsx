@@ -513,6 +513,7 @@ function AppContent() {
         setActiveTab={navigateToTab}
         incorrectCount={metrics.incorrectSavedCount}
         stats={stats}
+        isStreakLocked={Boolean(requestGuestSignUp)}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenAuth={(mode) => {
           setAuthMode(mode || 'signin');
@@ -568,6 +569,7 @@ function AppContent() {
                 onNavigateToTab={navigateToTab}
                 onOpenSettings={() => setIsSettingsOpen(true)}
                 onRequestSignUp={requestGuestSignUp}
+                isStreakLocked={Boolean(requestGuestSignUp)}
               />
             )}
 
