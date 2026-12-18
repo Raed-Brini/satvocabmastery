@@ -22,6 +22,7 @@ import { AnswerOptionCard } from './AnswerOptionCard.tsx';
 import { PracticeSetup } from './PracticeSetup.tsx';
 import {
   buildSessionQuestions,
+  getDefaultQuestionCount,
   selectSessionWords,
   type PracticeMode,
   type TierFilter,
@@ -64,7 +65,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   // Session Configuration State
   const [mode, setMode] = useState<PracticeMode>(initialMode);
   const [tierFilter, setTierFilter] = useState<TierFilter>(initialTier);
-  const [questionCount, setQuestionCount] = useState<number>(10);
+  // 5 questions for a brand-new student's first session, 10 afterwards (they can still pick any length)
+  const [questionCount, setQuestionCount] = useState<number>(() => getDefaultQuestionCount(progressMap));
   const [timedMode, setTimedMode] = useState<boolean>(initialMode === 'quick-quiz');
 
   // Active Session State

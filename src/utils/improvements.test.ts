@@ -334,3 +334,12 @@ test('cloud sanitize: values are clamped to what firestore.rules accepts', () =>
   assert.equal(sanitizeDisplayName('', 'student@example.com'), 'student');
   assert.equal(sanitizeSafePhotoUrl('http://insecure.example/p.png'), null);
 });
+
+import { getDefaultQuestionCount } from './practiceSession.ts';
+import { recordAnswer } from './srsEngine.ts';
+
+test('session length: a brand-new student starts with 5 questions, then 10', () => {
+  assert.equal(getDefaultQuestionCount({}), 5);
+  const wordId = VOCAB_LIST[0].id;
+  assert.equal(getDefaultQuestionCount({ [wordId]: recordAnswer(undefined, wordId, true) }), 10);
+});
