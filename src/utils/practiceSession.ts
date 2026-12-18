@@ -61,3 +61,15 @@ export function buildSessionQuestions(
     ),
   );
 }
+
+export const FIRST_SESSION_LENGTH = 5;
+export const DEFAULT_SESSION_LENGTH = 10;
+
+/**
+ * New students start with a short 5-question session so they reach their score
+ * (and the results screen) quickly; anyone who has practiced before gets 10.
+ */
+export function getDefaultQuestionCount(progressMap: Record<string, WordProgress>): number {
+  const hasPracticed = Object.values(progressMap || {}).some((p) => (p?.timesTested ?? 0) > 0);
+  return hasPracticed ? DEFAULT_SESSION_LENGTH : FIRST_SESSION_LENGTH;
+}
