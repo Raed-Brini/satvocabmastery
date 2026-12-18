@@ -1,5 +1,11 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Cloud, Flame, Laptop, ListChecks } from 'lucide-react';
+import {
+  trackSignupPromptClicked,
+  trackSignupPromptDismissed,
+  trackSignupPromptShown,
+  type SignupPromptPlacement,
+} from '../lib/signupTracking.ts';
 
 interface SignupPromptProps {
   missedCount: number;
@@ -7,6 +13,8 @@ interface SignupPromptProps {
   onDismiss: () => void;
   /** "compact": one-line version for mid-session and the dashboard */
   variant?: 'full' | 'compact';
+  /** Which invitation this is, for the sign-up funnel analytics */
+  placement: SignupPromptPlacement;
 }
 
 /** End-of-session invitation for guests to save their progress with a free account. */
@@ -15,7 +23,25 @@ export const SignupPrompt: React.FC<SignupPromptProps> = ({
   onCreateAccount,
   onDismiss,
   variant = 'full',
+  placement,
 }) => {
+  // Report each card once per appearance (consent-gated, anonymous)
+  const reportedShown = useRef(false);
+  useEffect(() => {
+    if (reportedShown.current) return;
+    reportedShown.current = true;
+    trackSignupPromptShown(placement);
+  }, [placement]);
+
+  const handleCreateAccount = () => {
+    trackSignupPromptClicked(placement);
+    onCreateAccount();
+  };
+  const handleDismiss = () => {
+    trackSignupPromptDismissed(placement);
+    onDismiss();
+  };
+
   if (variant === 'compact') {
     return (
       <section
@@ -37,14 +63,14 @@ export const SignupPrompt: React.FC<SignupPromptProps> = ({
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={onDismiss}
+            onClick={handleDismiss}
             className="px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white text-xs font-semibold transition-colors cursor-pointer"
           >
             Not now
           </button>
           <button
             type="button"
-            onClick={onCreateAccount}
+            onClick={handleCreateAccount}
             className="px-4 py-2 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer whitespace-nowrap"
           >
             Create free account
@@ -99,14 +125,14 @@ export const SignupPrompt: React.FC<SignupPromptProps> = ({
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
         <button
           type="button"
-          onClick={onCreateAccount}
+          onClick={handleCreateAccount}
           className="px-5 py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm shadow-sm transition-colors cursor-pointer"
         >
           Create free account
         </button>
         <button
           type="button"
-          onClick={onDismiss}
+          onClick={handleDismiss}
           className="px-4 py-3 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-white font-semibold text-sm transition-colors cursor-pointer"
         >
           Not now

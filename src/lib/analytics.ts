@@ -2,7 +2,12 @@ import type { FirebaseApp } from 'firebase/app';
 import type { Analytics } from 'firebase/analytics';
 import { hasAnalyticsConsent } from '../utils/consent.ts';
 
-export type StudyAnalyticsEvent = 'vocab_session_completed' | 'sign_up_completed';
+export type StudyAnalyticsEvent =
+  | 'vocab_session_completed'
+  | 'sign_up_completed'
+  | 'signup_prompt_shown'
+  | 'signup_prompt_clicked'
+  | 'signup_prompt_dismissed';
 
 export type AnalyticsEventParams = Record<string, string | number | boolean>;
 

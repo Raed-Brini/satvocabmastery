@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState, ReactNod
 import type { FirebaseApp } from 'firebase/app';
 import { isFirebaseConfigured, loadFirebaseSdk, FirebaseSdkBundle, User } from '../lib/firebase.ts';
 import { linkAnalyticsUser, trackStudyEvent } from '../lib/analytics.ts';
+import { signUpCompletedParams } from '../lib/signupTracking.ts';
 import { WordProgress, UserStats } from '../utils/srsEngine.ts';
 import { TestSessionResult, resetAllData } from '../utils/storage.ts';
 import { validateSignUpPassword } from '../utils/passwordValidation.ts';
@@ -283,15 +284,23 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
 
       // Finish a Google redirect sign-in (the auth state listener picks up the user itself)
-      sdk.authMod.getRedirectResult(sdk.auth).catch((err: unknown) => {
-        if (cancelled || isGoogleSignInCancelled(err)) return;
-        try {
-          sessionStorage.removeItem(GOOGLE_AGE_CONSENT_KEY);
-        } catch {
-          // ignore
-        }
-        setAuthRedirectError(getAuthErrorMessage(err));
-      });
+      sdk.authMod
+        .getRedirectResult(sdk.auth)
+        .then((result) => {
+          // New accounts made through the Google redirect flow (common on phones) count as sign-ups too
+          if (!cancelled && result && sdk.authMod.getAdditionalUserInfo(result)?.isNewUser) {
+            void trackStudyEvent(sdk.app, 'sign_up_completed', signUpCompletedParams('google'));
+          }
+        })
+        .catch((err: unknown) => {
+          if (cancelled || isGoogleSignInCancelled(err)) return;
+          try {
+            sessionStorage.removeItem(GOOGLE_AGE_CONSENT_KEY);
+          } catch {
+            // ignore
+          }
+          setAuthRedirectError(getAuthErrorMessage(err));
+        });
 
       unsubscribe = sdk.authMod.onAuthStateChanged(sdk.auth, async (currentUser) => {
         if (cancelled) return;
@@ -377,7 +386,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         }
       }
       await syncUserDoc(sdk, result.user, trimmedName, new Date().toISOString());
-      void trackStudyEvent(sdk.app, 'sign_up_completed');
+      void trackStudyEvent(sdk.app, 'sign_up_completed', signUpCompletedParams('email'));
     }
   };
 
@@ -399,7 +408,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       const result = await authMod.signInWithPopup(auth, provider);
       if (authMod.getAdditionalUserInfo(result)?.isNewUser) {
-        void trackStudyEvent(sdk.app, 'sign_up_completed');
+        void trackStudyEvent(sdk.app, 'sign_up_completed', signUpCompletedParams('google'));
       }
       return 'signed-in';
     } catch (err) {

@@ -607,6 +607,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                     }) && (
                       <SignupPrompt
                         variant="compact"
+                        placement="in_session"
                         missedCount={sessionResults.incorrectWords.length}
                         onCreateAccount={onRequestSignUp}
                         onDismiss={signupSnooze.dismiss}
