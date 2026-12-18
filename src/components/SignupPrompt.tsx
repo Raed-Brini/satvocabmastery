@@ -56,7 +56,7 @@ export const SignupPrompt: React.FC<SignupPromptProps> = ({
           <div className="min-w-0">
             <p className="text-sm font-bold text-slate-900">Save your progress: create a free account</p>
             <p className="text-xs text-slate-600">
-              Keep your streak and missed words, and practice on any device. Free · no ads.
+              Unlock your daily streak, keep your missed words, and practice on any device. Free · no ads.
             </p>
           </div>
         </div>
@@ -82,7 +82,7 @@ export const SignupPrompt: React.FC<SignupPromptProps> = ({
   }
 
   const reasons = [
-    { icon: Flame, text: 'Keep your daily streak and goal progress' },
+    { icon: Flame, text: 'Unlock your daily streak and keep your goal progress' },
     { icon: Laptop, text: 'Practice on your phone and laptop, with progress in sync' },
     {
       icon: ListChecks,
@@ -105,7 +105,7 @@ export const SignupPrompt: React.FC<SignupPromptProps> = ({
         </div>
         <div>
           <h2 className="text-base sm:text-lg font-bold text-slate-900">
-            Save your progress and streak: create a free account
+            Save your progress and unlock your streak: create a free account
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
             Right now your progress lives only in this browser. Everything you just did is kept when you sign up.

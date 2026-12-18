@@ -8,7 +8,9 @@ import {
   BookOpenCheck,
   Sliders,
   User as UserIcon,
+  Lock,
 } from 'lucide-react';
+import { trackSignupPromptClicked } from '../lib/signupTracking.ts';
 import { UserStats } from '../utils/srsEngine.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 
@@ -21,6 +23,8 @@ interface NavbarProps {
   stats: UserStats;
   onOpenSettings: () => void;
   onOpenAuth: (mode?: 'signin' | 'signup') => void;
+  /** Guests see a locked streak that invites them to create an account */
+  isStreakLocked?: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -30,6 +34,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   stats,
   onOpenSettings,
   onOpenAuth,
+  isStreakLocked = false,
 }) => {
   const { user } = useAuth();
 
@@ -139,14 +144,31 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Right Controls & Primary Action (Zone 3) */}
             <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-              <div
-                className="flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold tabular-nums whitespace-nowrap shrink-0"
-                title={`${stats.currentStreak} day study streak! Best: ${stats.bestStreak}`}
-              >
-                <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                <span>{stats.currentStreak}d</span>
-                <span className="hidden sm:inline text-slate-400 font-normal">streak</span>
-              </div>
+              {isStreakLocked ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    trackSignupPromptClicked('streak');
+                    onOpenAuth('signup');
+                  }}
+                  className="flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg bg-slate-50 text-slate-500 border border-dashed border-slate-300 text-xs font-semibold whitespace-nowrap shrink-0 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer"
+                  title="Create a free account to unlock your daily study streak"
+                  aria-label="Streak locked: create a free account to unlock it"
+                  data-testid="streak-locked"
+                >
+                  <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline font-normal">streak</span>
+                </button>
+              ) : (
+                <div
+                  className="flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold tabular-nums whitespace-nowrap shrink-0"
+                  title={`${stats.currentStreak} day study streak! Best: ${stats.bestStreak}`}
+                >
+                  <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                  <span>{stats.currentStreak}d</span>
+                  <span className="hidden sm:inline text-slate-400 font-normal">streak</span>
+                </div>
+              )}
 
               {/* Sign In / User Profile Button */}
               {user ? (
