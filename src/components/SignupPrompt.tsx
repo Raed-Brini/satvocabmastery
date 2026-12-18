@@ -5,10 +5,56 @@ interface SignupPromptProps {
   missedCount: number;
   onCreateAccount: () => void;
   onDismiss: () => void;
+  /** "compact": one-line version for mid-session and the dashboard */
+  variant?: 'full' | 'compact';
 }
 
 /** End-of-session invitation for guests to save their progress with a free account. */
-export const SignupPrompt: React.FC<SignupPromptProps> = ({ missedCount, onCreateAccount, onDismiss }) => {
+export const SignupPrompt: React.FC<SignupPromptProps> = ({
+  missedCount,
+  onCreateAccount,
+  onDismiss,
+  variant = 'full',
+}) => {
+  if (variant === 'compact') {
+    return (
+      <section
+        aria-label="Create a free account"
+        data-testid="signup-prompt-compact"
+        className="@container text-left rounded-xl border border-brand-200 bg-brand-50/60 p-3.5 sm:p-4"
+      >
+        {/* Side by side only when the card itself is wide (dashboard), stacked in the narrow answer column */}
+        <div className="flex flex-col @xl:flex-row @xl:items-center gap-3">
+        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+          <Cloud className="w-5 h-5 text-brand-700 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-slate-900">Save your progress: create a free account</p>
+            <p className="text-xs text-slate-600">
+              Keep your streak and missed words, and practice on any device. Free · no ads.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white text-xs font-semibold transition-colors cursor-pointer"
+          >
+            Not now
+          </button>
+          <button
+            type="button"
+            onClick={onCreateAccount}
+            className="px-4 py-2 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Create free account
+          </button>
+        </div>
+        </div>
+      </section>
+    );
+  }
+
   const reasons = [
     { icon: Flame, text: 'Keep your daily streak and goal progress' },
     { icon: Laptop, text: 'Practice on your phone and laptop, with progress in sync' },

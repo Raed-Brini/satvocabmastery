@@ -15,6 +15,8 @@ import { WordProgress, UserStats, calculateDashboardMetrics } from '../utils/srs
 import { TestSessionResult } from '../utils/storage.ts';
 import { WeeklyMasteryChart } from './WeeklyMasteryChart.tsx';
 import { getDailyGoalProgress } from '../utils/dailyGoal.ts';
+import { SignupPrompt } from './SignupPrompt.tsx';
+import { useSignupPromptSnooze } from '../hooks/useSignupPromptSnooze.ts';
 
 export type PracticeTier = 'all' | 'high' | 'medium' | 'hard';
 
@@ -29,6 +31,8 @@ interface DashboardViewProps {
   ) => void;
   onNavigateToTab: (tab: 'home' | 'practice' | 'incorrect' | 'directory') => void;
   onOpenSettings?: () => void;
+  /** Set for guests on a site with accounts: shows a small sign-up banner */
+  onRequestSignUp?: () => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -39,7 +43,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onStartMode,
   onNavigateToTab,
   onOpenSettings,
+  onRequestSignUp,
 }) => {
+  const signupSnooze = useSignupPromptSnooze();
   const metrics = calculateDashboardMetrics(allWords, progressMap);
 
   const accuracy =
@@ -85,6 +91,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </button>
         </div>
       </div>
+
+      {onRequestSignUp && !signupSnooze.isSnoozed && (
+        <SignupPrompt
+          variant="compact"
+          missedCount={0}
+          onCreateAccount={onRequestSignUp}
+          onDismiss={signupSnooze.dismiss}
+        />
+      )}
 
       {/* Today's question target */}
       <section

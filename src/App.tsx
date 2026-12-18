@@ -392,6 +392,15 @@ function AppContent() {
     }
   };
 
+  // Guests on a site with accounts get sign-up invitations; signed-in users never do
+  const requestGuestSignUp =
+    isFirebaseConfigured && !user
+      ? () => {
+          setAuthMode('signup');
+          setIsAuthOpen(true);
+        }
+      : undefined;
+
   const handleUpdateStats = (newStats: UserStats) => {
     latestStatsRef.current = newStats;
     setStats(newStats);
@@ -558,6 +567,7 @@ function AppContent() {
                 onStartMode={handleStartModeFromDashboard}
                 onNavigateToTab={navigateToTab}
                 onOpenSettings={() => setIsSettingsOpen(true)}
+                onRequestSignUp={requestGuestSignUp}
               />
             )}
 
@@ -571,14 +581,7 @@ function AppContent() {
                 initialTier={practiceTier}
                 preselectedWords={preselectedPracticeWords}
                 onNavigateToTab={navigateToTab}
-                onRequestSignUp={
-                  isFirebaseConfigured && !user
-                    ? () => {
-                        setAuthMode('signup');
-                        setIsAuthOpen(true);
-                      }
-                    : undefined
-                }
+                onRequestSignUp={requestGuestSignUp}
               />
             )}
 

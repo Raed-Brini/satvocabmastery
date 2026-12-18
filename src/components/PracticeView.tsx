@@ -14,11 +14,9 @@ import { WordProgress, recordAnswer } from '../utils/srsEngine.ts';
 import type { QuestionItem } from '../utils/questionGenerator.ts';
 import { TestSessionResult } from '../utils/storage.ts';
 import { getPracticeKeyAction } from '../utils/practiceKeys.ts';
-import {
-  loadSignupPromptDismissedAt,
-  saveSignupPromptDismissedAt,
-  shouldShowSignupPrompt,
-} from '../utils/signupPrompt.ts';
+import { shouldShowInSessionSignupPrompt } from '../utils/signupPrompt.ts';
+import { useSignupPromptSnooze } from '../hooks/useSignupPromptSnooze.ts';
+import { SignupPrompt } from './SignupPrompt.tsx';
 import { PracticeResults } from './PracticeResults.tsx';
 import { AnswerOptionCard } from './AnswerOptionCard.tsx';
 import { PracticeSetup } from './PracticeSetup.tsx';
@@ -91,15 +89,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     masteredWords: [],
   });
 
-  // Guest sign-up invitation on the results screen ("Not now" snoozes it for a few days)
-  const [signupPromptDismissed, setSignupPromptDismissed] = useState<boolean>(false);
-  const showSignupPrompt =
-    !signupPromptDismissed &&
-    shouldShowSignupPrompt({
-      isSignedIn: false,
-      isCloudConfigured: true,
-      dismissedAt: isComplete ? loadSignupPromptDismissedAt() : null,
-    });
+  // Guest sign-up invitations (after the 5th answer and on the results screen); "Not now" snoozes all of them
+  const signupSnooze = useSignupPromptSnooze();
+  const showSignupPrompt = Boolean(onRequestSignUp) && !signupSnooze.isSnoozed;
 
   const submitHandlerRef = useRef<() => void>(() => {});
   const nextHandlerRef = useRef<() => void>(() => {});
@@ -311,13 +303,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         onViewDashboard={() => onNavigateToTab('dashboard')}
         signupPrompt={
           onRequestSignUp && showSignupPrompt
-            ? {
-                onCreateAccount: onRequestSignUp,
-                onDismiss: () => {
-                  saveSignupPromptDismissedAt();
-                  setSignupPromptDismissed(true);
-                },
-              }
+            ? { onCreateAccount: onRequestSignUp, onDismiss: signupSnooze.dismiss }
             : undefined
         }
       />
@@ -610,6 +596,22 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                       </div>
                     </div>
                   </div>
+
+                  {/* Early guest sign-up invitation, after the 5th answer */}
+                  {onRequestSignUp &&
+                    showSignupPrompt &&
+                    shouldShowInSessionSignupPrompt({
+                      answeredInSession: currentIndex + 1,
+                      sessionLength: questions.length,
+                      isAnswerSubmitted,
+                    }) && (
+                      <SignupPrompt
+                        variant="compact"
+                        missedCount={sessionResults.incorrectWords.length}
+                        onCreateAccount={onRequestSignUp}
+                        onDismiss={signupSnooze.dismiss}
+                      />
+                    )}
 
                   {/* Next Question CTA */}
                   <button
