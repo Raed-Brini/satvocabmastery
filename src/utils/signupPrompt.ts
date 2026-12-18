@@ -34,3 +34,23 @@ export function saveSignupPromptDismissedAt(now: number = Date.now()): void {
     // Storage unavailable (private mode): the prompt simply shows again next time.
   }
 }
+
+/** Ask guests partway through a session, so people who leave early still see the invitation. */
+export const EARLY_SIGNUP_PROMPT_AFTER = 5;
+
+/**
+ * Show the in-session card right after the 5th answer of a session, but not when
+ * that is the last question (the results screen already invites them).
+ */
+export function shouldShowInSessionSignupPrompt(params: {
+  answeredInSession: number;
+  sessionLength: number;
+  isAnswerSubmitted: boolean;
+}): boolean {
+  const { answeredInSession, sessionLength, isAnswerSubmitted } = params;
+  return (
+    isAnswerSubmitted &&
+    answeredInSession === EARLY_SIGNUP_PROMPT_AFTER &&
+    sessionLength > EARLY_SIGNUP_PROMPT_AFTER
+  );
+}
