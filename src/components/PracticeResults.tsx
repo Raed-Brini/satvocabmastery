@@ -83,6 +83,7 @@ export const PracticeResults: React.FC<PracticeResultsProps> = ({
 
         {signupPrompt && (
           <SignupPrompt
+            placement="results"
             missedCount={incorrectWords.length}
             onCreateAccount={signupPrompt.onCreateAccount}
             onDismiss={signupPrompt.onDismiss}

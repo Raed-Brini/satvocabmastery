@@ -95,6 +95,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {onRequestSignUp && !signupSnooze.isSnoozed && (
         <SignupPrompt
           variant="compact"
+          placement="dashboard"
           missedCount={0}
           onCreateAccount={onRequestSignUp}
           onDismiss={signupSnooze.dismiss}
